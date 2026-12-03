@@ -12,8 +12,9 @@
 #'   spawn width correction factors (\code{\link{under_width_facs}}), parameters
 #'   for spawn index calculations (\code{\link{pars}}), spawn intensity
 #'   categories (\code{\link{intensity}}), algae coefficients
-#'   (\code{\link{algae_coefs}}), and a simple feature collection with Section
-#'   polygons (\code{\link{sections}}).
+#'   (\code{\link{algae_coefs}}), a simple feature collection with Section
+#'   polygons (\code{\link{sections}}), and database connection information
+#'   (\code{\link{database_info}}).
 #'
 #' @section Load functions: The load functions are \code{\link{load_area_data}},
 #'   \code{\link{load_all_spawn}}, \code{\link{load_width}}, and

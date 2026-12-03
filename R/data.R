@@ -166,3 +166,17 @@
 #' data(sections)
 #' sections
 "sections"
+
+#' Database information.
+#'
+#' Database information: connection, schemas, tables, and column names.
+#'
+#' @format List with database information: database connection and information
+#' for tables: location, biosamples, catch, widths, surface spawn, macrocystis
+#' spawn, understory spawn, and all spawn.
+#' @docType data
+#' @family data
+#' @examples
+#' data(database_info)
+#' database_info
+"database_info"

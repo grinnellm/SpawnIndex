@@ -75,6 +75,7 @@ pars
 
 Other data:
 \code{\link{algae_coefs}},
+\code{\link{database_info}},
 \code{\link{intensity}},
 \code{\link{regions}},
 \code{\link{sections}},
