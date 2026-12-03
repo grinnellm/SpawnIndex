@@ -112,6 +112,38 @@ database_info <- list(
       )
     )
   ),
+  bio_loc = list(
+    schema = "Biosample",
+    tables = list(samples = "sample", fish = "fish"),
+    columns = list(
+      samples = c(
+        "season", "loc_code", "Set_Longitude", "Set_Latitude", "isamp", "month",
+        "Representative_Set", "source_code", "gear_code"
+      ),
+      fish = c(
+        "season", "isamp", "fish", "len", "wgt", "sex_alpha", "mat_code",
+        "age", "dual_age", "gonad_len", "gonad_wgt"
+      )
+    )
+  ),
+  catch_loc = list(
+    schema = "Catch",
+    tables = list(
+      tab_catch = "tCatchData", hail_catch = "HailCatch",
+      sok_catch = "SpawnOnKelp"
+    ),
+    columns = list(
+      tab_catch = c(
+        "Season", "LocationCode", "GearCode", "DisposalCode", "Catch", "Date"
+      ),
+      hail_catch = c(
+        "Active", "Season", "Section", "GearCode", "DisposalCode", "CatchTons"
+      ),
+      sok_catch = c(
+        "Season", "Section", "GearCode", "DisposalCode", "ProductLanded"
+      )
+    )
+  ),
   width_loc = list(
     schema = "Location",
     tables = list(

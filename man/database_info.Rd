@@ -15,6 +15,10 @@ database_info
 \description{
 Database information: connection, schemas, tables, and column names.
 }
+\note{
+Add database connection details manually after loading; ignore extra
+information for biosamples and catch that are used in other scripts.
+}
 \examples{
 data(database_info)
 database_info
