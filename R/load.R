@@ -23,7 +23,7 @@
 #' @template param-quiet
 #' @importFrom readr read_csv cols
 #' @importFrom dplyr filter select mutate full_join %>% transmute right_join
-#'   distinct
+#' @importFrom dplyr distinct
 #' @importFrom tidyr unite
 #' @importFrom odbc dbConnect odbc dbDisconnect
 #' @importFrom DBI dbReadTable dbGetQuery
@@ -289,7 +289,7 @@ load_area_data <- function(reg,
 #' @importFrom odbc dbConnect odbc dbDisconnect
 #' @importFrom DBI dbReadTable dbGetQuery
 #' @importFrom dplyr select rename full_join filter mutate %>% arrange ungroup
-#'   distinct
+#' @importFrom dplyr distinct
 #' @importFrom tibble as_tibble
 #' @importFrom stringr str_to_title
 #' @importFrom lubridate as_date
@@ -592,7 +592,7 @@ load_width <- function(db,
 #' @template param-quiet
 #' @importFrom sf st_read st_bbox st_buffer st_transform st_crs
 #' @importFrom dplyr filter select mutate left_join %>% transmute right_join
-#'   distinct arrange
+#' @importFrom dplyr distinct arrange
 #' @return List of simple features (polygons) showing Section, Group,
 #'   Statistical Area, and Region boundaries.
 #' @references \insertAllCited

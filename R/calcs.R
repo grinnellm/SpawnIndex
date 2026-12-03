@@ -182,7 +182,7 @@ dens_surf <- function(alpha = pars$surface$alpha,
 #' @importFrom odbc dbConnect odbc dbDisconnect
 #' @importFrom DBI dbReadTable dbGetQuery
 #' @importFrom dplyr select distinct rename left_join filter %>% ends_with
-#'   ungroup mutate_at vars starts_with ends_with
+#' @importFrom dplyr ungroup mutate_at vars starts_with ends_with
 #' @importFrom tibble as_tibble
 #' @importFrom stringr str_to_title
 #' @importFrom tidyr replace_na
@@ -575,7 +575,7 @@ eggs_macro <- function(xi = pars$macrocystis$xi,
 #' @importFrom odbc dbConnect odbc dbDisconnect
 #' @importFrom DBI dbReadTable dbGetQuery
 #' @importFrom dplyr select distinct rename left_join filter %>% group_by
-#'   summarise ungroup
+#' @importFrom dplyr summarise ungroup
 #' @importFrom tibble as_tibble
 #' @importFrom stringr str_to_title
 #' @importFrom tidyr replace_na
@@ -945,7 +945,7 @@ dens_under_alg <- function(vartheta = pars$understory$vartheta,
 #' @importFrom odbc dbConnect odbc dbDisconnect
 #' @importFrom DBI dbReadTable dbGetQuery
 #' @importFrom dplyr select distinct rename left_join filter %>% ungroup
-#'   bind_rows
+#' @importFrom dplyr bind_rows
 #' @importFrom tibble as_tibble
 #' @importFrom stringr str_to_title str_to_upper
 #' @importFrom tidyr replace_na gather
