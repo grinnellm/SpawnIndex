@@ -11,13 +11,13 @@
 #'   \item{PoolStd}{Spawn width for Beds.}
 #'   \item{SectionStd}{Spawn width for Sections.}
 #'   \item{RegionStd}{Spawn width for Regions.}
-#'   \item{tSSAllspawn}{Spawn survey information.}
-#'   \item{tSSMacPlant}{Macrocystis plant information.}
-#'   \item{tSSMacTrans}{Macrocystis transect information.}
-#'   \item{tSSStations}{Understory quadrat information.}
-#'   \item{tSSSurface}{Surface spawn information}
-#'   \item{tSSVegetation}{Understory spawn algae information.}
-#'   \item{tSSVegTrans}{Understory spawn transect information.}
+#'   \item{AllSpawn}{Spawn survey information.}
+#'   \item{MacPlant}{Macrocystis plant information.}
+#'   \item{MacTrans}{Macrocystis transect information.}
+#'   \item{Stations}{Understory quadrat information.}
+#'   \item{Surface}{Surface spawn information}
+#'   \item{Vegetation}{Understory spawn algae information.}
+#'   \item{VegTrans}{Understory spawn transect information.}
 #' }
 #' @docType data
 #' @name HerringSpawn

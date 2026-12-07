@@ -234,10 +234,10 @@ knitr::opts_chunk$set(
 # Knitr table options
 options(knitr.kable.NA = "")
 # Get figure path
-fig_path <- opts_chunk$get()$fig.path %>%
+fig_path <- opts_chunk$get()$fig.path |>
   str_replace(pattern = "/", replacement = "")
 # Get cache path
-cache_path <- opts_chunk$get()$cache.path %>%
+cache_path <- opts_chunk$get()$cache.path |>
   str_replace(pattern = "/", replacement = "")
 # Get technical report path
 tr_path <- "tr"
@@ -276,27 +276,27 @@ get_spawn <- function(fn) {
         sep = "/"
       ),
       col_types = cols()
-    ) %>%
+    ) |>
       write_csv(file = here(tr_path, cache_path, fn))
   } # End if no data
   # Wrangle the data
-  res <- dat %>%
+  res <- dat |>
     group_by(
       Region, Year, StatisticalArea, Section, LocationCode, LocationName,
       Longitude, Latitude, Surface, Macrocystis, Understory
-    ) %>%
+    ) |>
     summarise(
       Surface = sum(Surface, na.rm = TRUE),
       Macrocystis = sum(Macrocystis, na.rm = TRUE),
       Understory = sum(Understory, na.rm = TRUE)
-    ) %>%
-    ungroup() %>%
-    replace_na(replace = list(Surface = 0, Macrocystis = 0, Understory = 0)) %>%
+    ) |>
+    ungroup() |>
+    replace_na(replace = list(Surface = 0, Macrocystis = 0, Understory = 0)) |>
     mutate(
       StatisticalArea = formatC(StatisticalArea, width = 2, flag = "0"),
       Section = formatC(Section, width = 3, flag = "0"),
       Index = Surface + Macrocystis + Understory
-    ) %>%
+    ) |>
     select(
       Region, Year, StatisticalArea, Section, LocationCode, LocationName,
       Longitude, Latitude, Index
@@ -307,68 +307,68 @@ get_spawn <- function(fn) {
 # Get spawn data
 spawn_all <- get_spawn(fn = "spawn_all.csv")
 # Get areas information
-areas <- spawn_all %>%
-  select(Region, StatisticalArea, Section) %>%
+areas <- spawn_all |>
+  select(Region, StatisticalArea, Section) |>
   distinct()
 # Get Region name
-zoom_reg <- areas %>%
-  filter(Section == zoom_sec) %>%
+zoom_reg <- areas |>
+  filter(Section == zoom_sec) |>
   pull(Region)
 # Get Statistical Area name
-zoom_sa <- areas %>%
-  filter(Section == zoom_sec) %>%
+zoom_sa <- areas |>
+  filter(Section == zoom_sec) |>
   pull(StatisticalArea)
 # All region names
-all_regions <- regions %>%
-  mutate(FullName = paste(RegionName, " (", Region, ")", sep = "")) %>%
+all_regions <- regions |>
+  mutate(FullName = paste(RegionName, " (", Region, ")", sep = "")) |>
   filter(Type %in% c("Major", "Minor"))
 # Major region names
-major_regions <- all_regions %>%
-  filter(Type == "Major") %>%
-  select(FullName) %>%
+major_regions <- all_regions |>
+  filter(Type == "Major") |>
+  select(FullName) |>
   pull()
 # Minor region names
-minor_regions <- all_regions %>%
-  filter(Type == "Minor") %>%
-  select(FullName) %>%
+minor_regions <- all_regions |>
+  filter(Type == "Minor") |>
+  select(FullName) |>
   pull()
 # Region name
-reg_name_long <- regions %>%
-  filter(Region == zoom_reg) %>%
-  select(RegionName) %>%
+reg_name_long <- regions |>
+  filter(Region == zoom_reg) |>
+  select(RegionName) |>
   pull()
 # Make spawn data a spatial object
-sf_spawn <- spawn_all %>%
-  filter(Section == zoom_sec, Year == yr_index) %>%
-  select(LocationCode, LocationName, Index, Longitude, Latitude) %>%
+sf_spawn <- spawn_all |>
+  filter(Section == zoom_sec, Year == yr_index) |>
+  select(LocationCode, LocationName, Index, Longitude, Latitude) |>
   st_as_sf(coords = c("Longitude", "Latitude"), crs = epsg_crs)
 # Get sections data
-sf_sec <- sections %>%
-  st_transform(crs = epsg_crs) %>%
-  left_join(areas, by = "Section") %>%
+sf_sec <- sections |>
+  st_transform(crs = epsg_crs) |>
+  left_join(areas, by = "Section") |>
   filter(Region %in% all_regions$Region)
 # Aggregate sections to statisical areas
-sf_sa <- sf_sec %>%
-  group_by(Region, StatisticalArea) %>%
-  summarise() %>%
+sf_sa <- sf_sec |>
+  group_by(Region, StatisticalArea) |>
+  summarise() |>
   ungroup()
 # Aggregate sections to regions
-sf_reg <- sf_sec %>%
-  group_by(Region) %>%
-  summarise() %>%
-  ungroup() %>%
+sf_reg <- sf_sec |>
+  group_by(Region) |>
+  summarise() |>
+  ungroup() |>
   sf_remove_holes()
 # Get centroid
 get_centroid <- function(dat, col) {
   # Calculate centroids
-  cent <- dat %>%
-    st_transform(crs = 32609) %>%
-    st_centroid() %>%
+  cent <- dat |>
+    st_transform(crs = 32609) |>
+    st_centroid() |>
     st_transform(crs = epsg_crs)
   # Wrangle into a tibble
-  res <- cent %>%
-    st_coordinates() %>%
-    as_tibble() %>%
+  res <- cent |>
+    st_coordinates() |>
+    as_tibble() |>
     mutate(Label = pull(dat, var = col))
   # Return centroids and names
   res
@@ -382,37 +382,37 @@ sec_cent <- get_centroid(
   dat = filter(sf_sec, StatisticalArea == zoom_sa), col = "Section"
 )
 # Outer extent of study area
-map_bbox <- sf_sec %>%
-  st_bbox() %>%
-  st_as_sfc() %>%
+map_bbox <- sf_sec |>
+  st_bbox() |>
+  st_as_sfc() |>
   st_buffer(dist = 50000)
 # Get land data
 bc_coast <- ne_countries(
   scale = "large", returnclass = "sf", continent = "North America"
-) %>%
-  st_transform(crs = epsg_crs) %>%
-  st_geometry(x = NULL) %>%
+) |>
+  st_transform(crs = epsg_crs) |>
+  st_geometry(x = NULL) |>
   st_crop(map_bbox)
 # BC extent
-ext_bc <- sf_sec %>%
+ext_bc <- sf_sec |>
   st_bbox()
 # Region extent
-ext_reg <- sf_reg %>%
-  filter(Region == zoom_reg) %>%
+ext_reg <- sf_reg |>
+  filter(Region == zoom_reg) |>
   st_bbox()
 # Statistical area extent
-ext_sa <- sf_sa %>%
-  filter(StatisticalArea == zoom_sa) %>%
+ext_sa <- sf_sa |>
+  filter(StatisticalArea == zoom_sa) |>
   st_bbox()
 # Section extent
-ext_sec <- sf_sec %>%
-  filter(Section == zoom_sec) %>%
+ext_sec <- sf_sec |>
+  filter(Section == zoom_sec) |>
   st_bbox()
 # Get ratio of x to y
 get_ext_ratio <- function(dat) {
   # Get range
-  ext <- dat %>%
-    st_transform(crs = 32609) %>%
+  ext <- dat |>
+    st_transform(crs = 32609) |>
     st_bbox()
   # Calculate the ratio
   res <- abs(ext$ymax - ext$ymin) / abs(ext$xmax - ext$xmin)
@@ -439,18 +439,18 @@ stlks <- round(seq(from = 1, to = 23, length.out = 4))
 # Load intensity data
 data(intensity)
 # Intensity and egg layers
-intensity <- intensity %>%
-  rename(Period9 = Intensity) %>%
-  mutate(Period5 = c(1, NA, 2, NA, 3, NA, 4, NA, 5)) %>%
-  select(Period5, Period9, Description, Layers) %>%
+intensity <- intensity |>
+  rename(Period9 = Intensity) |>
+  mutate(Period5 = c(1, NA, 2, NA, 3, NA, 4, NA, 5)) |>
+  select(Period5, Period9, Description, Layers) |>
   arrange(Layers)
 # Vector of egg layers (add some at the lower end)
 layers <- c(0, 0.05, 0.1, 0.2, 0.35, intensity$Layers)
 # Load algae coefficients
 data(algae_coefs)
 # Algae coefficients
-algae_coefs <- algae_coefs %>%
-  select(AlgaeName, Coef) %>%
+algae_coefs <- algae_coefs |>
+  select(AlgaeName, Coef) |>
   arrange(AlgaeName)
 # Load parameter values
 data(pars)
@@ -1256,14 +1256,14 @@ p5 <- paste0(pars$years$survey, "--", pars$years$nine_cats - 1)
 # Column name (9 categories)
 p9 <- paste0(pars$years$nine_cats, "--", pars$years$layers - 1)
 # Format the table
-k_intensity <- intensity %>%
-  arrange(Layers) %>%
-  rename(!!p5 := Period5, !!p9 := Period9, `Number of egg layers` = Layers) %>%
+k_intensity <- intensity |>
+  arrange(Layers) |>
+  rename(!!p5 := Period5, !!p9 := Period9, `Number of egg layers` = Layers) |>
   kable(
     caption = tab_cap, caption.short = tab_s_cap, booktabs = TRUE, linesep = "",
     escape = FALSE
-  ) %>%
-  row_spec(0, bold = TRUE) %>%
+  ) |>
+  row_spec(0, bold = TRUE) |>
   add_header_above(header = c("Intensity category" = 2, "", ""), bold = TRUE)
 # Print the table
 k_intensity
@@ -1461,7 +1461,7 @@ fig_cap <- paste(
 # Expand the values
 df <- expand.grid(Layers = layers)
 # Make a table of egg layers, proportion, and egg density
-dat <- as_tibble(df) %>%
+dat <- as_tibble(df) |>
   mutate(EggDens = dens_surf(egg_layers = Layers))
 # Figure
 egg_dens_sub_plot <- ggplot(
@@ -1707,7 +1707,7 @@ fig_cap <- paste(
 # Expand the values
 df <- expand.grid(Layers = layers, PlantHeight = ht, Stalks = stlks)
 # Make a table of egg layers, proportion, coefficient, and egg density
-dat <- as_tibble(df) %>%
+dat <- as_tibble(df) |>
   mutate(
     Number = eggs_macro(
       egg_layers = Layers, height = PlantHeight, stalks_per_plant = Stalks
@@ -1809,7 +1809,7 @@ fig_cap <- paste(
 # Expand the values
 df <- expand.grid(Layers = layers, Proportion = prop)
 # Make a table of egg layers, proportion, and egg density
-dat <- as_tibble(df) %>%
+dat <- as_tibble(df) |>
   mutate(EggDens = dens_under_sub(
     egg_layers = Layers, proportion = Proportion
   ))
@@ -1868,12 +1868,12 @@ tab_cap <- paste(
 tab_s_cap <- "Algae types and coefficients for \\fishName{} understory spawn
               surveys"
 # Format the table
-k_algae_coefs <- algae_coefs %>%
-  rename(`Algae type $v$` = AlgaeName, `Coefficient $C$` = Coef) %>%
+k_algae_coefs <- algae_coefs |>
+  rename(`Algae type $v$` = AlgaeName, `Coefficient $C$` = Coef) |>
   kable(
     caption = tab_cap, caption.short = tab_s_cap, booktabs = TRUE, linesep = "",
     escape = FALSE
-  ) %>%
+  ) |>
   row_spec(0, bold = TRUE)
 # Print the table
 k_algae_coefs
@@ -1896,8 +1896,8 @@ df <- expand.grid(
   Layers = layers, Proportion = prop, Coefficient = unique(algae_coefs$Coef)
 )
 # Make a table of egg layers, proportion, coefficient, and egg density
-dat <- as_tibble(df) %>%
-  arrange(Coefficient) %>%
+dat <- as_tibble(df) |>
+  arrange(Coefficient) |>
   mutate(
     EggDens = dens_under_alg(
       egg_layers = Layers, proportion = Proportion, coef = Coefficient
@@ -2567,16 +2567,16 @@ tab_s_cap <- paste(
   "Spawn width correction factors for \\fishName{} understory spawn surveys"
 )
 # Format the table
-k_width_fac <- under_width_facs %>%
-  mutate_if(is.double, ~ format(., nsmall = 3)) %>%
-  mutate(Year = as.integer(Year)) %>%
-  arrange(Year) %>%
+k_width_fac <- under_width_facs |>
+  mutate_if(is.double, ~ format(., nsmall = 3)) |>
+  mutate(Year = as.integer(Year)) |>
+  arrange(Year) |>
   kable(
     caption = tab_cap, caption.short = tab_s_cap, booktabs = TRUE, linesep = "",
     escape = FALSE, digits = c(0, 3, 3, 3, 3, 3, 3, 3)
-  ) %>%
-  row_spec(0, bold = TRUE) %>%
-  add_header_above(header = c("", "Major" = 5, "Minor" = 2), bold = TRUE) %>%
+  ) |>
+  row_spec(0, bold = TRUE) |>
+  add_header_above(header = c("", "Major" = 5, "Minor" = 2), bold = TRUE) |>
   add_header_above(header = c("", "SAR" = 7), bold = TRUE)
 # Print the table
 k_width_fac

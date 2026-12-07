@@ -4,15 +4,13 @@
 \alias{load_all_spawn}
 \title{Load the all spawn table.}
 \usage{
-load_all_spawn(where, db, areas, years, ft2m = 0.3048, quiet = FALSE)
+load_all_spawn(db, areas, years, ft2m = 0.3048, quiet = FALSE)
 }
 \arguments{
-\item{where}{List. Location and name of the Pacific Herring spawn survey
-database, as well as required tables (see examples).}
-
 \item{db}{List. Database connection details used in
 \code{\link[odbc]{dbConnect}}: driver, server, database, user, and
-password.}
+password. Also includes database schemas, tables, and column names used to
+calculate the spawn index (see examples).}
 
 \item{areas}{Tibble. Table of geographic information indicating the subset of
 observations to include; from \code{\link{load_area_data}}.}
@@ -35,18 +33,16 @@ Location code.
 Load the all spawn table, which has additional spawn survey data.
 }
 \examples{
-db_loc <- system.file("extdata", package = "SpawnIndex")
-area_loc <- list(
-  loc = db_loc, db = "HerringSpawn.mdb",
-  fns = list(sections = "Sections", locations = "Location")
+data(regions)
+data(database_info)
+database_info$conn <- list(
+  driver = "Microsoft Access Driver (*.mdb, *.accdb)",
+  location = system.file("extdata", package = "SpawnIndex"),
+  name = "HerringSpawn.mdb"
 )
-areas <- load_area_data(reg = "WCVI", where = area_loc)
-all_spawn_loc <- list(
-  loc = db_loc, db = "HerringSpawn.mdb",
-  fns = list(all_spawn = "tSSAllspawn", stations = "tSSStations")
-)
+areas <- load_area_data(db = database_info, reg = "WCVI")
 all_spawn <- load_all_spawn(
-  where = all_spawn_loc, areas = areas, years = 2010:2015
+  db = database_info, areas = areas, years = 2010:2015
 )
 all_spawn
 }

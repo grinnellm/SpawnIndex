@@ -31,3 +31,6 @@
 *.bib.bak
 *.html
 .positai
+
+# Database info
+database.R

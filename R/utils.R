@@ -77,7 +77,7 @@ max_na <- function(x, omit_na = TRUE) {
     res <- max(x, na.rm = omit_na)
   } # End if otherwise
   # Return the result
-  return(res)
+  res
 } # End max_na function
 
 #' Calculate the sum.
@@ -106,7 +106,7 @@ sum_na <- function(x, omit_na = TRUE) {
     res <- sum(x, na.rm = omit_na)
   } # End if otherwise
   # Return the result
-  return(res)
+  res
 } # End sum_na function
 
 #' Calculate the mean.
@@ -133,7 +133,7 @@ mean_na <- function(x, omit_na = TRUE) {
     res <- mean(x, na.rm = omit_na)
   } # End if otherwise
   # Return the result
-  return(res)
+  res
 } # End mean_na function
 
 #' Calculate the weighted mean.
@@ -162,7 +162,7 @@ mean_na_weight <- function(x, w, omit_na = TRUE) {
     res <- weighted.mean(x, w, na.rm = omit_na)
   } # End if otherwise
   # Return the result
-  return(res)
+  res
 } # End mean_na function
 
 #' Determine unique values.
@@ -188,5 +188,5 @@ unique_na <- function(x) {
     res <- unique(x)
   } # End if otherwise
   # Return the result
-  return(res)
+  res
 } # End unique_na function

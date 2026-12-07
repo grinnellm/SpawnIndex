@@ -53,8 +53,7 @@ polygons (\code{\link{sections}}), and database connection information
 
 \section{Check functions}{
  The check functions are
-\code{\link{check_numeric}}, \code{\link{check_tibble}}, and
-\code{\link{check_where}}.
+\code{\link{check_numeric}} and \code{\link{check_tibble}}.
 }
 
 \section{Utility functions}{

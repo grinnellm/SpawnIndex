@@ -71,6 +71,21 @@ test_that("Surface egg density", {
   )
 })
 
+test_that("Surface spawn index", {
+  database_info$conn <- list(
+    driver = "Microsoft Access Driver (*.mdb, *.accdb)",
+    location = system.file("extdata", package = "SpawnIndex"),
+    name = "HerringSpawn.mdb"
+  )
+  areas <- load_area_data(db = database_info, reg = "WCVI")
+  width_bar <- load_width(db = database_info, areas = areas)
+  surf_spawn <- calc_surf_index(
+    db = database_info, areas = areas, widths = width_bar, years = 2010:2015
+  )
+  # TODO: More tests!
+  expect_type(surf_spawn$si, "list")
+})
+
 test_that("Macrocystis number of eggs", {
   expect_type(
     eggs_macro(egg_layers = 4, height = 3, stalks_per_plant = 2), "double"
@@ -146,6 +161,20 @@ test_that("Macrocystis number of eggs", {
       height = as.numeric(NA), stalks_per_plant = as.numeric(NA), quiet = TRUE
     )
   )
+})
+
+test_that("Macrocystis spawn index", {
+  database_info$conn <- list(
+    driver = "Microsoft Access Driver (*.mdb, *.accdb)",
+    location = system.file("extdata", package = "SpawnIndex"),
+    name = "HerringSpawn.mdb"
+  )
+  areas <- load_area_data(db = database_info, reg = "WCVI")
+  macro_spawn <- calc_macro_index(
+    db = database_info, areas = areas, years = 2010:2015
+  )
+  # TODO: More tests!
+  expect_type(macro_spawn$si, "list")
 })
 
 test_that("Understory egg density on substrate", {
@@ -238,4 +267,18 @@ test_that("Understory egg density on algae", {
       varsigma = as.numeric(NA), coeff = as.numeric(NA), quiet = TRUE
     )
   )
+})
+
+test_that("Understory spawn index", {
+  database_info$conn <- list(
+    driver = "Microsoft Access Driver (*.mdb, *.accdb)",
+    location = system.file("extdata", package = "SpawnIndex"),
+    name = "HerringSpawn.mdb"
+  )
+  areas <- load_area_data(db = database_info, reg = "WCVI")
+  under_spawn <- calc_under_index(
+    db = database_info, areas = areas, years = 2010:2015
+  )
+  # TODO: More tests!
+  expect_type(under_spawn$si, "list")
 })

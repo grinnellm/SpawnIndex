@@ -174,8 +174,9 @@
 #' @format List with database information: database connection and information
 #' for tables: location, biosamples, catch, widths, surface spawn, macrocystis
 #' spawn, understory spawn, and all spawn.
-#' @note Add database connection details manually after loading; ignore extra
-#' information for biosamples and catch that are used in other scripts.
+#' @note Add database connection details manually after loading to use your own
+#' database (i.e., not the included example \code{\link{HerringSpawn}}). Ignore
+#' extra information for biosamples and catch that are used in other scripts.
 #' @docType data
 #' @family data
 #' @examples

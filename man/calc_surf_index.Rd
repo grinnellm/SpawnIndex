@@ -6,7 +6,6 @@
 \usage{
 calc_surf_index(
   db,
-  where,
   areas,
   widths,
   years,
@@ -22,10 +21,8 @@ calc_surf_index(
 \arguments{
 \item{db}{List. Database connection details used in
 \code{\link[odbc]{dbConnect}}: driver, server, database, user, and
-password.}
-
-\item{where}{List. Location and name of the Pacific Herring spawn survey
-database, as well as required tables (see examples).}
+password. Also includes database schemas, tables, and column names used to
+calculate the spawn index (see examples).}
 
 \item{areas}{Tibble. Table of geographic information indicating the subset of
 observations to include; from \code{\link{load_area_data}}.}
@@ -70,31 +67,46 @@ and prepares the data; the actual calculation is done by
 \code{\link{dens_surf}}.
 }
 \note{
-The `spawn index' is a relative index of spawning biomass.
+The `spawn index' is a relative index of spawning biomass. These are
+the 'original' manual updates that were in the Microsoft Access database:
+some overwrote seemingly good data with no documented reason and have been
+omitted, others have been omitted because the spawn survey was incomplete.
+However, they (and others) are still present in the Microsoft Access
+database, causing discrepancies for HG 1979, as well as WCVI 1982 and 1984.
+They should get removed from the Microsoft Access database (especially
+updates 1, 4, and 5 which cause errors). Update 2 is still relevant;
+updates 3 and 6 no longer have an effect. See the R code for function
+\code{calc_surf_index} at line with comment "Fill-in missing egg layers
+manually."
+\enumerate{
+\item HG (15 records): Year 1979, SA 2, Intensity 4 (update EggLayers to
+2.1496 using intensity table; 14 records overwrite good data).
+\item SoG (1 record): Year 1962, SA 14, Intensity 0 (update EggLayers to
+0.5529 using intensity 1: spawn was surveyed but not reported).
+\item WCVI (4 records): Year 1981, SA 24, EggLayers 0 (update EggLayers to
+0.5529 using intensity table).
+\item WCVI (7 records): Year 1982, SA 23, Intensity 3 (update EggLayers to
+1.3360 using intensity table; 7 records overwrite good data).
+\item WCVI (41 records): Year 1984, SA 24, Intensity 0 (update EggLayers to
+2.33 -- not sure why/how; 41 records overwrite good data).
+\item A27 (14 records): Year 1982, SA 27, EggLayers 0 (update EggLayers to
+2.98 using a historical average).
+}
 }
 \examples{
-db_loc <- system.file("extdata", package = "SpawnIndex")
-area_loc <- list(
-  loc = db_loc, db = "HerringSpawn.mdb",
-  fns = list(sections = "Sections", locations = "Location")
-)
-areas <- load_area_data(reg = "WCVI", where = area_loc)
-width_loc <- list(
-  loc = db_loc, db = "HerringSpawn.mdb",
-  fns = list(
-    region_std = "RegionStd", section_std = "SectionStd",
-    pool_std = "PoolStd"
-  )
-)
-width_bar <- load_width(where = width_loc, a = areas)
+data(regions)
+data(database_info)
 data(pars)
 data(intensity)
-surf_loc <- list(
-  loc = db_loc, db = "HerringSpawn.mdb",
-  fns = list(surface = "tSSSurface", all_spawn = "tSSAllspawn")
+database_info$conn <- list(
+  driver = "Microsoft Access Driver (*.mdb, *.accdb)",
+  location = system.file("extdata", package = "SpawnIndex"),
+  name = "HerringSpawn.mdb"
 )
+areas <- load_area_data(db = database_info, reg = "WCVI")
+width_bar <- load_width(db = database_info, areas = areas)
 surf_spawn <- calc_surf_index(
-  where = surf_loc, areas = areas, widths = width_bar, years = 2010:2015
+  db = database_info, areas = areas, widths = width_bar, years = 2010:2015
 )
 surf_spawn$si
 }

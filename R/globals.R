@@ -19,6 +19,6 @@ utils::globalVariables(
     "Swath", "Transect", "Type_Vegetation", "UnderSI", "WIDMED", "Width",
     "WidthBar", "WidthFac", "WidthObs", "WidthPool", "WidthReg", "WidthSec",
     "Width_Recorded", "X", "Y", "Year", "algae_coefs", "geometry", "intensity",
-    "pars", "regions", "under_width_facs"
+    "pars", "regions", "under_width_facs", "is_local"
   )
 )

@@ -83,3 +83,11 @@ test_that("Sections", {
   expect_equal(names(sections), c("Section", "geometry"))
   expect_equal(dim(sections), c(108, 2))
 })
+
+test_that("Database information", {
+  expect_type(database_info, "list")
+  expect_named(
+    database_info,
+    c("area", "bio", "catch", "width", "surf", "macro", "under", "all")
+  )
+})

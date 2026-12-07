@@ -162,7 +162,6 @@ dens_surf <- function(alpha = pars$surface$alpha,
 #' \code{\link{dens_surf}}.
 #'
 #' @template param-db
-#' @template param-where
 #' @template param-areas
 #' @param widths List. List of three tables: median region, section, and pool
 #'   widths in metres (m); from \code{\link{load_width}}.
@@ -181,8 +180,8 @@ dens_surf <- function(alpha = pars$surface$alpha,
 #' @template param-quiet
 #' @importFrom odbc dbConnect odbc dbDisconnect
 #' @importFrom DBI dbReadTable dbGetQuery
-#' @importFrom dplyr select distinct rename left_join filter %>% ends_with
-#' @importFrom dplyr ungroup mutate_at vars starts_with ends_with
+#' @importFrom dplyr select distinct rename left_join filter ends_with ungroup
+#' @importFrom dplyr mutate_at vars starts_with ends_with
 #' @importFrom tibble as_tibble
 #' @importFrom stringr str_to_title
 #' @importFrom tidyr replace_na
@@ -192,7 +191,29 @@ dens_surf <- function(alpha = pars$surface$alpha,
 #'   finest spatial scale at which we calculate the spawn index. Other
 #'   information in this tibble comes from \code{areas}: Region, Statistical
 #'   Area, Section, and Location code.
-#' @note The `spawn index' is a relative index of spawning biomass.
+#' @note The `spawn index' is a relative index of spawning biomass. These are
+#'   the 'original' manual updates that were in the Microsoft Access database:
+#'   some overwrote seemingly good data with no documented reason and have been
+#'   omitted, others have been omitted because the spawn survey was incomplete.
+#'   However, they (and others) are still present in the Microsoft Access
+#'   database, causing discrepancies for HG 1979, as well as WCVI 1982 and 1984.
+#'   They should get removed from the Microsoft Access database (especially
+#'   updates 1, 4, and 5 which cause errors). Update 2 is still relevant;
+#'   updates 3 and 6 no longer have an effect. See the R code for function
+#'   \code{calc_surf_index} at line with comment "Fill-in missing egg layers
+#'   manually."
+#'   1. HG (15 records): Year 1979, SA 2, Intensity 4 (update EggLayers to
+#'   2.1496 using intensity table; 14 records overwrite good data).
+#'   2. SoG (1 record): Year 1962, SA 14, Intensity 0 (update EggLayers to
+#'   0.5529 using intensity 1: spawn was surveyed but not reported).
+#'   3. WCVI (4 records): Year 1981, SA 24, EggLayers 0 (update EggLayers to
+#'   0.5529 using intensity table).
+#'   4. WCVI (7 records): Year 1982, SA 23, Intensity 3 (update EggLayers to
+#'   1.3360 using intensity table; 7 records overwrite good data).
+#'   5. WCVI (41 records): Year 1984, SA 24, Intensity 0 (update EggLayers to
+#'   2.33 -- not sure why/how; 41 records overwrite good data).
+#'   6. A27 (14 records): Year 1982, SA 27, EggLayers 0 (update EggLayers to
+#'   2.98 using a historical average).
 #' @references \insertAllCited
 #' @seealso \code{\link{HerringSpawn}} \code{\link{load_area_data}}
 #'   \code{\link{load_width}} \code{\link{eggs_to_sb}}
@@ -200,32 +221,22 @@ dens_surf <- function(alpha = pars$surface$alpha,
 #' @family calculate functions
 #' @export
 #' @examples
-#' db_loc <- system.file("extdata", package = "SpawnIndex")
-#' area_loc <- list(
-#'   loc = db_loc, db = "HerringSpawn.mdb",
-#'   fns = list(sections = "Sections", locations = "Location")
-#' )
-#' areas <- load_area_data(reg = "WCVI", where = area_loc)
-#' width_loc <- list(
-#'   loc = db_loc, db = "HerringSpawn.mdb",
-#'   fns = list(
-#'     region_std = "RegionStd", section_std = "SectionStd",
-#'     pool_std = "PoolStd"
-#'   )
-#' )
-#' width_bar <- load_width(where = width_loc, a = areas)
+#' data(regions)
+#' data(database_info)
 #' data(pars)
 #' data(intensity)
-#' surf_loc <- list(
-#'   loc = db_loc, db = "HerringSpawn.mdb",
-#'   fns = list(surface = "tSSSurface", all_spawn = "tSSAllspawn")
+#' database_info$conn <- list(
+#'   driver = "Microsoft Access Driver (*.mdb, *.accdb)",
+#'   location = system.file("extdata", package = "SpawnIndex"),
+#'   name = "HerringSpawn.mdb"
 #' )
+#' areas <- load_area_data(db = database_info, reg = "WCVI")
+#' width_bar <- load_width(db = database_info, areas = areas)
 #' surf_spawn <- calc_surf_index(
-#'   where = surf_loc, areas = areas, widths = width_bar, years = 2010:2015
+#'   db = database_info, areas = areas, widths = width_bar, years = 2010:2015
 #' )
 #' surf_spawn$si
 calc_surf_index <- function(db,
-                            where,
                             areas,
                             widths,
                             years,
@@ -238,6 +249,8 @@ calc_surf_index <- function(db,
                             beta = pars$surface$beta,
                             theta = eggs_to_sb(),
                             quiet = FALSE) {
+  # Local or SQL
+  is_local <- "HerringSpawn.mdb" %in% unlist(db$conn)
   # Check input: NA and numeric
   check_numeric(
     dat = list(
@@ -246,10 +259,6 @@ calc_surf_index <- function(db,
     ),
     quiet = quiet
   )
-  # # Check where
-  # check_where(
-  #   dat = where, dat_names = c("loc", "db", "fns.surface", "fns.all_spawn")
-  # )
   # Check input: tibble rows
   check_tibble(dat = list(
     areas = areas, region = widths$region, section = widths$section,
@@ -293,52 +302,71 @@ calc_surf_index <- function(db,
   }
   # Check theta: range
   if (any(na.omit(theta) < 0) && !quiet) message("`theta` < 0.")
-  # Establish database connection
-  cnn <- dbConnect(
-    odbc::odbc(), driver = db$driver, server = db$server,
-    database = db$database, uid = db$uid, pwd = db$pwd
-  )
+  # If local connection
+  if (is_local) {
+    # Establish database connection
+    cnn <- dbConnect(
+      odbc::odbc(), Driver = db$conn$driver,
+      Dbq = file.path(db$conn$location, db$conn$name)
+    )
+    # SQL query: all spawn
+    sql_all_spawn <- paste(
+      "SELECT", paste(db$surf$columns$all_spawn, collapse = ", "),
+      "FROM", paste(db$surf$tables$all_spawn, sep = ".")
+    )
+    # SQL query: surface
+    sql_surface <- paste(
+      "SELECT", paste(db$surf$columns$surface, collapse = ", "),
+      "FROM", paste(db$surf$tables$surface, sep = ".")
+    )
+  } else { # End if local, otherwise
+    # Establish database connection
+    cnn <- dbConnect(
+      odbc::odbc(), driver = db$conn$driver, server = db$conn$server,
+      database = db$conn$database, uid = db$conn$uid, pwd = db$conn$pwd
+    )
+    # SQL query: all spawn
+    sql_all_spawn <- paste(
+      "SELECT", paste(db$surf$columns$all_spawn, collapse = ", "),
+      "FROM", paste(db$surf$schema, db$surf$tables$all_spawn, sep = ".")
+    )
+    # SQL query: surface
+    sql_surface <- paste(
+      "SELECT", paste(db$surf$columns$surface, collapse = ", "),
+      "FROM", paste(db$surf$schema, db$surf$tables$surface, sep = ".")
+    )
+  } # End if not local
   # Get a small subset of area data
-  areas_sm <- areas %>%
-    select(SAR, Region, StatArea, Section, LocationCode, Pool) %>%
-    distinct() %>%
+  areas_sm <- areas |>
+    select(SAR, Region, StatArea, Section, LocationCode, Pool) |>
+    distinct() |>
     as_tibble()
-  # SQL query
-  sql_all_spawn <- paste(
-    "SELECT", paste(where$columns$all_spawn, collapse = ", "),
-    "FROM", paste(where$schema, where$tables$all_spawn, sep = ".")
-  )
   # Load all spawn
-  spawn <- dbGetQuery(conn = cnn, statement = sql_all_spawn) %>%
+  spawn <- dbGetQuery(conn = cnn, statement = sql_all_spawn) |>
     rename(
       LocationCode = Loc_Code, SpawnNumber = Spawn_Number, WidthObs = Width
-    ) %>%
-    mutate(Method = str_to_title(Method)) %>%
-    filter(Year %in% years, LocationCode %in% areas$LocationCode) %>%
-    select(Year, LocationCode, SpawnNumber, Length, WidthObs, Method) %>%
+    ) |>
+    mutate(Method = str_to_title(Method)) |>
+    filter(Year %in% years, LocationCode %in% areas$LocationCode) |>
+    select(Year, LocationCode, SpawnNumber, Length, WidthObs, Method) |>
     as_tibble()
-  # SQL query
-  sql_surface <- paste(
-    "SELECT", paste(where$columns$surface, collapse = ", "),
-    "FROM", paste(where$schema, where$tables$surface, sep = ".")
-  )
   # Load surface data
-  surface <- dbGetQuery(conn = cnn, statement = sql_surface) %>%
-    rename(LocationCode = Loc_Code, SpawnNumber = Spawn_Number) %>%
+  surface <- dbGetQuery(conn = cnn, statement = sql_surface) |>
+    rename(LocationCode = Loc_Code, SpawnNumber = Spawn_Number) |>
     mutate_at(
       .vars = vars(starts_with("Lay"), ends_with("Percent")), .funs = as.double
-    ) %>%
-    filter(Year %in% years, LocationCode %in% areas_sm$LocationCode) %>%
-    left_join(y = areas_sm, by = "LocationCode") %>%
-    left_join(y = spawn, by = c("Year", "LocationCode", "SpawnNumber")) %>%
+    ) |>
+    filter(Year %in% years, LocationCode %in% areas_sm$LocationCode) |>
+    left_join(y = areas_sm, by = "LocationCode") |>
+    left_join(y = spawn, by = c("Year", "LocationCode", "SpawnNumber")) |>
     replace_na(replace = list(
       Lay_Grass = 0, Grass_Percent = 0, Lay_Rockweed = 0, Rockweed_Percent = 0,
       Lay_Kelp = 0, Kelp_Percent = 0, Lay_Brown_Algae = 0,
       Brown_Algae_Percent = 0, Lay_Leafy_Red = 0, Leafy_Red_Percent = 0,
       Lay_Stringy_Red = 0, Stringy_Red_Percent = 0, Lay_Rock = 0,
       Rock_Percent = 0, Lay_Other = 0, Other_Percent = 0
-    )) %>%
-    mutate(Intensity = as.integer(Intensity)) %>%
+    )) |>
+    mutate(Intensity = as.integer(Intensity)) |>
     # Substrate i
     mutate(
       Grass = Lay_Grass * Grass_Percent / 100,
@@ -349,17 +377,17 @@ calc_surf_index <- function(db,
       StringyRed = Lay_Stringy_Red * Stringy_Red_Percent / 100,
       Rock = Lay_Rock * Rock_Percent / 100,
       Other = Lay_Other * Other_Percent / 100
-    ) %>%
+    ) |>
     as_tibble()
   # Grab the percent cover data
-  p_cover <- surface %>%
+  p_cover <- surface |>
     select(ends_with("Percent"))
   # Error if any percents are greater than 100
   if (any(p_cover > 100, na.rm = TRUE)) {
     stop("Percent cover > 100 in surface spawn data.", call. = FALSE)
   }
   # Continue with calculating egg layers
-  surface <- surface %>%
+  surface <- surface |>
     # Sample j
     mutate(
       EggLayers = Grass + Rockweed + Kelp + BrownAlgae + LeafyRed + StringyRed +
@@ -367,14 +395,14 @@ calc_surf_index <- function(db,
       Intensity = ifelse(Year %in% rescale_yrs & Intensity > 0,
         Intensity * 2 - 1, Intensity
       )
-    ) %>%
-    filter(Method %in% c("Surface", "Dive")) %>%
+    ) |>
+    filter(Method %in% c("Surface", "Dive")) |>
     select(
       Year, Region, StatArea, Section, LocationCode, Pool, SpawnNumber, Length,
       WidthObs, Intensity, EggLayers
     )
   # Fill-in missing egg layers manually
-  surface <- surface %>%
+  surface <- surface |>
     mutate(
       # SoG (1 record): update Intensity from 0 to 1 (surveyed but not reported)
       Intensity = ifelse(
@@ -383,8 +411,8 @@ calc_surf_index <- function(db,
       )
     )
   # Calculate egg density based on intensity or direct measurements
-  eggs <- surface %>%
-    left_join(y = intense, by = "Intensity") %>%
+  eggs <- surface |>
+    left_join(y = intense, by = "Intensity") |>
     mutate(
       EggLayers = ifelse(Year %in% intense_yrs, Layers, EggLayers),
       # Egg density in thousands (10^3 * eggs / m^2); sample j
@@ -392,28 +420,8 @@ calc_surf_index <- function(db,
         alpha = alpha, beta = beta, egg_layers = EggLayers, quiet = quiet
       )
     )
-  # These are the 'original' manual updates that were in the Microsoft Access
-  # database: some overwrite good data with no documented reason and have been
-  # omitted, others have been omitted because the spawn survey was incomplete.
-  # However, they (and others) are still present in the Microsoft Access
-  # database, causing discrepancies for HG 1979, as well as WCVI 1982 and 1984.
-  # They should get removed from the Microsoft Access database (especially
-  # updates 1, 4, and 5 which cause errros). Update 2 is still relevant;
-  # updates 3 and 6 no longer have an effect.
-  # 1. HG (15 records): Year 1979, SA 2, Intensity 4 (update EggLayers to
-  #    2.1496 using intensity table; 14 records overwrite good data)
-  # 2. SoG (1 record): Year 1962, SA 14, Intensity 0 (update EggLayers to
-  #    0.5529 using intensity 1: spawn was surveyed but not reported)
-  # 3. WCVI (4 records): Year 1981, SA 24, EggLayers 0 (update EggLayers to
-  #    0.5529 using intensity table)
-  # 4. WCVI (7 records): Year 1982, SA 23, Intensity 3 (update EggLayers to
-  #    1.3360 using intensity table; 7 records overwrite good data)
-  # 5. WCVI (41 records): Year 1984, SA 24, Intensity 0 (update EggLayers to
-  #    2.33 -- not sure why/how; 41 records overwrite good data)
-  # 6. A27 (14 records): Year 1982, SA 27, EggLayers 0 (update EggLayers to
-  #    2.98 using a historical average)
   # Get the number of records with no egg layer info
-  no_layers <- eggs %>% filter(EggLayers == 0) # %>%
+  no_layers <- eggs |> filter(EggLayers == 0)
   # Error if there are missing values
   if (nrow(no_layers) > 0) {
     stop("Missing egg layers for ", nrow(no_layers), " record(s):",
@@ -422,24 +430,24 @@ calc_surf_index <- function(db,
     )
   }
   # Output egg layer info
-  egg_layers <- eggs %>%
-    group_by(Year, Region, StatArea, Section, LocationCode, SpawnNumber) %>%
-    summarise(SurfLyrs = mean_na(EggLayers)) %>%
+  egg_layers <- eggs |>
+    group_by(Year, Region, StatArea, Section, LocationCode, SpawnNumber) |>
+    summarise(SurfLyrs = mean_na(EggLayers)) |>
     ungroup()
   # Calculate egg density per spawn number/pool
-  eggs_spawn <- eggs %>%
+  eggs_spawn <- eggs |>
     group_by(
       Year, Region, StatArea, Section, LocationCode, SpawnNumber, Pool
-    ) %>%
+    ) |>
     # Spawn s
-    summarise(EggDens = mean_na(EggDens)) %>%
+    summarise(EggDens = mean_na(EggDens)) |>
     ungroup()
   # Calculate annual fish biomass by spawn number/pool
-  biomass_spawn <- eggs_spawn %>%
-    left_join(y = spawn, by = c("Year", "LocationCode", "SpawnNumber")) %>%
-    left_join(y = widths$region, by = "Region") %>%
-    left_join(y = widths$section, by = c("Region", "Section")) %>%
-    left_join(y = widths$pool, by = c("Region", "Section", "Pool")) %>%
+  biomass_spawn <- eggs_spawn |>
+    left_join(y = spawn, by = c("Year", "LocationCode", "SpawnNumber")) |>
+    left_join(y = widths$region, by = "Region") |>
+    left_join(y = widths$section, by = c("Region", "Section")) |>
+    left_join(y = widths$pool, by = c("Region", "Section", "Pool")) |>
     # Width is set to pool, section, region, or observed width (in that order)
     mutate(
       Width = WidthPool,
@@ -448,12 +456,12 @@ calc_surf_index <- function(db,
       Width = ifelse(is.na(Width), WidthObs, Width),
       # Biomass in tonnes based on Hay (1985), and Hay and Brett (1988): spawns
       SurfSI = EggDens * Length * Width * 1000 / theta
-    ) %>%
+    ) |>
     # Group to account for 'pool' level (want 'spawn' level)
-    group_by(Year, Region, StatArea, Section, LocationCode, SpawnNumber) %>%
+    group_by(Year, Region, StatArea, Section, LocationCode, SpawnNumber) |>
     # Spawn s
-    summarise(SurfSI = sum_na(SurfSI)) %>%
-    ungroup() %>%
+    summarise(SurfSI = sum_na(SurfSI)) |>
+    ungroup() |>
     full_join(
       y = egg_layers,
       by = c(
@@ -461,7 +469,7 @@ calc_surf_index <- function(db,
       )
     )
   # Calculate annual si by spawn number
-  si <- biomass_spawn %>%
+  si <- biomass_spawn |>
     select(Year, Region, StatArea, Section, LocationCode, SpawnNumber, SurfSI)
   # Close the connection
   dbDisconnect(conn = cnn)
@@ -558,7 +566,6 @@ eggs_macro <- function(xi = pars$macrocystis$xi,
 #' \code{\link{eggs_macro}}.
 #'
 #' @template param-db
-#' @template param-where
 #' @template param-areas
 #' @template param-years
 #' @param chi Numeric. Transect swath (i.e., width) in metres.
@@ -574,8 +581,8 @@ eggs_macro <- function(xi = pars$macrocystis$xi,
 #' @template param-quiet
 #' @importFrom odbc dbConnect odbc dbDisconnect
 #' @importFrom DBI dbReadTable dbGetQuery
-#' @importFrom dplyr select distinct rename left_join filter %>% group_by
-#' @importFrom dplyr summarise ungroup
+#' @importFrom dplyr select distinct rename left_join filter group_by summarise
+#' @importFrom dplyr ungroup
 #' @importFrom tibble as_tibble
 #' @importFrom stringr str_to_title
 #' @importFrom tidyr replace_na
@@ -593,26 +600,20 @@ eggs_macro <- function(xi = pars$macrocystis$xi,
 #' @family calculate functions
 #' @export
 #' @examples
-#' db_loc <- system.file("extdata", package = "SpawnIndex")
-#' area_loc <- list(
-#'   loc = db_loc, db = "HerringSpawn.mdb",
-#'   fns = list(sections = "Sections", locations = "Location")
-#' )
-#' areas <- load_area_data(reg = "WCVI", where = area_loc)
+#' data(regions)
+#' data(database_info)
 #' data(pars)
-#' macro_loc <- list(
-#'   loc = db_loc, db = "HerringSpawn.mdb",
-#'   fns = list(
-#'     all_spawn = "tSSAllspawn", plants = "tSSMacPlant",
-#'     transects = "tSSMacTrans"
-#'   )
+#' database_info$conn <- list(
+#'   driver = "Microsoft Access Driver (*.mdb, *.accdb)",
+#'   location = system.file("extdata", package = "SpawnIndex"),
+#'   name = "HerringSpawn.mdb"
 #' )
+#' areas <- load_area_data(db = database_info, reg = "WCVI")
 #' macro_spawn <- calc_macro_index(
-#'   where = macro_loc, areas = areas, years = 2010:2015
+#'   db = database_info, areas = areas, years = 2010:2015
 #' )
 #' macro_spawn$si
 calc_macro_index <- function(db,
-                             where,
                              areas,
                              years,
                              chi = 2,
@@ -622,6 +623,8 @@ calc_macro_index <- function(db,
                              epsilon = pars$macrocystis$epsilon,
                              theta = eggs_to_sb(),
                              quiet = FALSE) {
+  # Local or SQL
+  is_local <- "HerringSpawn.mdb" %in% unlist(db$conn)
   # Check input: NA and numeric
   check_numeric(
     dat = list(
@@ -630,11 +633,6 @@ calc_macro_index <- function(db,
     ),
     quiet = quiet
   )
-  # # Check where
-  # check_where(
-  #   dat = where,
-  #   dat_names = c("loc", "db", "fns.all_spawn", "fns.plants", "fns.transects")
-  # )
   # Check input: tibble rows
   check_tibble(dat = list(areas = areas), quiet = quiet)
   # Check areas: names
@@ -651,85 +649,109 @@ calc_macro_index <- function(db,
   if (chi != 2 && !quiet) message("`chi` != 2")
   # Check theta: range
   if (any(na.omit(theta) < 0) && !quiet) message("`theta` < 0.")
-  # Establish database connection
-  cnn <- dbConnect(
-    odbc::odbc(), driver = db$driver, server = db$server,
-    database = db$database, uid = db$uid, pwd = db$pwd
-  )
+  # If local connection
+  if (is_local) {
+    # Establish database connection
+    cnn <- dbConnect(
+      odbc::odbc(), Driver = db$conn$driver,
+      Dbq = file.path(db$conn$location, db$conn$name)
+    )
+    # SQL query: all spawn
+    sql_all_spawn <- paste(
+      "SELECT", paste(db$macro$columns$all_spawn, collapse = ", "),
+      "FROM", paste(db$macro$tables$all_spawn, sep = ".")
+    )
+    # SQL query: plants
+    sql_plants <- paste(
+      "SELECT", paste(db$macro$columns$plants, collapse = ", "),
+      "FROM", paste(db$macro$tables$plants, sep = ".")
+    )
+    # SQL query: transects
+    sql_transects <- paste(
+      "SELECT", paste(db$macro$columns$transects, collapse = ", "),
+      "FROM", paste(db$macro$tables$transects, sep = ".")
+    )
+  } else { # End if local, otherwise
+    # Establish database connection
+    cnn <- dbConnect(
+      odbc::odbc(), driver = db$conn$driver, server = db$conn$server,
+      database = db$conn$database, uid = db$conn$uid, pwd = db$conn$pwd
+    )
+    # SQL query: all spawn
+    sql_all_spawn <- paste(
+      "SELECT", paste(db$macro$columns$all_spawn, collapse = ", "),
+      "FROM", paste(db$macro$schema, db$macro$tables$all_spawn, sep = ".")
+    )
+    # SQL query: plants
+    sql_plants <- paste(
+      "SELECT", paste(db$macro$columns$plants, collapse = ", "),
+      "FROM", paste(db$macro$schema, db$macro$tables$plants, sep = ".")
+    )
+    # SQL query: transects
+    sql_transects <- paste(
+      "SELECT", paste(db$macro$columns$transects, collapse = ", "),
+      "FROM", paste(db$macro$schema, db$macro$tables$transects, sep = ".")
+    )
+  } # End if not local
   # Get a small subset of area data
-  areas_sm <- areas %>%
-    select(Region, StatArea, Section, LocationCode, Pool) %>%
-    distinct() %>%
+  areas_sm <- areas |>
+    select(Region, StatArea, Section, LocationCode, Pool) |>
+    distinct() |>
     as_tibble()
-  # SQL query
-  sql_all_spawn <- paste(
-    "SELECT", paste(where$columns$all_spawn, collapse = ", "),
-    "FROM", paste(where$schema, where$tables$all_spawn, sep = ".")
-  )
   # Load all spawn
-  spawn <- dbGetQuery(conn = cnn, statement = sql_all_spawn) %>%
+  spawn <- dbGetQuery(conn = cnn, statement = sql_all_spawn) |>
     rename(
       LocationCode = Loc_Code, SpawnNumber = Spawn_Number,
       LengthMacro = Length_Macrocystis
-    ) %>%
+    ) |>
     mutate(
       Method = str_to_title(Method), LengthMacro = as.numeric(LengthMacro)
-    ) %>%
-    filter(Year %in% years, LocationCode %in% areas_sm$LocationCode) %>%
-    select(Year, LocationCode, SpawnNumber, LengthMacro, Length, Method) %>%
+    ) |>
+    filter(Year %in% years, LocationCode %in% areas_sm$LocationCode) |>
+    select(Year, LocationCode, SpawnNumber, LengthMacro, Length, Method) |>
     as_tibble()
-  # SQL query
-  sql_plants <- paste(
-    "SELECT", paste(where$columns$plants, collapse = ", "),
-    "FROM", paste(where$schema, where$tables$plants, sep = ".")
-  )
   # Get plant-level data
-  plants <- dbGetQuery(conn = cnn, statement = sql_plants) %>%
-    rename(LocationCode = Loc_Code, SpawnNumber = Spawn_Number) %>%
+  plants <- dbGetQuery(conn = cnn, statement = sql_plants) |>
+    rename(LocationCode = Loc_Code, SpawnNumber = Spawn_Number) |>
     mutate(
       Year = as.numeric(Year),
       LocationCode = as.numeric(LocationCode),
       SpawnNumber = as.numeric(SpawnNumber),
       Transect = as.numeric(Transect)
-    ) %>%
+    ) |>
     filter(
       Year %in% years, LocationCode %in% areas_sm$LocationCode, !is.na(Mature)
-    ) %>%
-    select(Year, LocationCode, SpawnNumber, Transect, Mature) %>%
+    ) |>
+    select(Year, LocationCode, SpawnNumber, Transect, Mature) |>
     as_tibble()
-  # SQL query
-  sql_transects <- paste(
-    "SELECT", paste(where$columns$transects, collapse = ", "),
-    "FROM", paste(where$schema, where$tables$transects, sep = ".")
-  )
   # Get transect-level data
-  transects <- dbGetQuery(conn = cnn, statement = sql_transects) %>%
-    rename(LocationCode = Loc_Code, SpawnNumber = Spawn_Number) %>%
+  transects <- dbGetQuery(conn = cnn, statement = sql_transects) |>
+    rename(LocationCode = Loc_Code, SpawnNumber = Spawn_Number) |>
     mutate(
       Year = as.numeric(Year), LocationCode = as.numeric(LocationCode),
       SpawnNumber = as.numeric(SpawnNumber), Transect = as.numeric(Transect),
       Height = as.numeric(Height), Width = as.numeric(Width),
       Layers = as.numeric(Layers)
-    ) %>%
-    filter(Year %in% years, LocationCode %in% areas_sm$LocationCode) %>%
-    left_join(y = areas_sm, by = "LocationCode") %>%
+    ) |>
+    filter(Year %in% years, LocationCode %in% areas_sm$LocationCode) |>
+    left_join(y = areas_sm, by = "LocationCode") |>
     select(
       Year, Region, StatArea, Section, LocationCode, SpawnNumber, Transect,
       Height, Width, Layers
-    ) %>%
+    ) |>
     as_tibble()
   # Merge the data
-  dat <- transects %>%
+  dat <- transects |>
     left_join(y = plants, by = c(
       "Year", "LocationCode", "SpawnNumber", "Transect"
-    )) %>%
-    replace_na(replace = list(Mature = 0)) %>%
+    )) |>
+    replace_na(replace = list(Mature = 0)) |>
     mutate(Swath = chi)
   # Calculate transect-level data
-  dat_trans <- dat %>%
+  dat_trans <- dat |>
     group_by(
       Year, Region, StatArea, Section, LocationCode, SpawnNumber, Transect
-    ) %>%
+    ) |>
     # Transect t
     summarise(
       # Transect metrics for all transects (not just those with mature plants)
@@ -741,18 +763,18 @@ calc_macro_index <- function(db,
       EggLayers = unique_na(Layers[Mature > 0]),
       Stalks = sum_na(Mature[Mature > 0]),
       Plants = length(Mature[Mature > 0])
-    ) %>%
-    ungroup() %>%
+    ) |>
+    ungroup() |>
     mutate(
       Height = as.numeric(Height), Stalks = as.numeric(Stalks),
       Plants = as.numeric(Plants)
     )
   # Calculate spawn-level data
-  biomass_spawn <- dat_trans %>%
-    left_join(y = spawn, by = c("Year", "LocationCode", "SpawnNumber")) %>%
-    mutate(LengthMacro = ifelse(is.na(LengthMacro), Length, LengthMacro)) %>%
-    filter(Method %in% c("Surface", "Dive")) %>%
-    group_by(Year, Region, StatArea, Section, LocationCode, SpawnNumber) %>%
+  biomass_spawn <- dat_trans |>
+    left_join(y = spawn, by = c("Year", "LocationCode", "SpawnNumber")) |>
+    mutate(LengthMacro = ifelse(is.na(LengthMacro), Length, LengthMacro)) |>
+    filter(Method %in% c("Surface", "Dive")) |>
+    group_by(Year, Region, StatArea, Section, LocationCode, SpawnNumber) |>
     # Spawn s
     summarise(
       LengthMacro = unique(LengthMacro),
@@ -773,11 +795,11 @@ calc_macro_index <- function(db,
       EggDens = EggsPerPlant * Plants / Area,
       # Biomass in tonnes based on Hay (1985), and Hay and Brett (1988); spawns
       MacroSI = EggDens * LengthMacro * Width * 1000 / theta
-    ) %>%
-    rename(MacroLyrs = EggLayers) %>%
+    ) |>
+    rename(MacroLyrs = EggLayers) |>
     ungroup()
   # Return the macrocystis spawn
-  si <- biomass_spawn %>%
+  si <- biomass_spawn |>
     select(Year, Region, StatArea, Section, LocationCode, SpawnNumber, MacroSI)
   # Close the connection
   dbDisconnect(conn = cnn)
@@ -925,7 +947,6 @@ dens_under_alg <- function(vartheta = pars$understory$vartheta,
 #' \code{\link{dens_under_sub}} and \code{\link{dens_under_alg}}.
 #'
 #' @template param-db
-#' @template param-where
 #' @template param-areas
 #' @template param-years
 #' @param alg_coefs Tibble. Table of algae coefficients; from
@@ -944,8 +965,7 @@ dens_under_alg <- function(vartheta = pars$understory$vartheta,
 #' @template param-quiet
 #' @importFrom odbc dbConnect odbc dbDisconnect
 #' @importFrom DBI dbReadTable dbGetQuery
-#' @importFrom dplyr select distinct rename left_join filter %>% ungroup
-#' @importFrom dplyr bind_rows
+#' @importFrom dplyr select distinct rename left_join filter ungroup bind_rows
 #' @importFrom tibble as_tibble
 #' @importFrom stringr str_to_title str_to_upper
 #' @importFrom tidyr replace_na gather
@@ -964,28 +984,22 @@ dens_under_alg <- function(vartheta = pars$understory$vartheta,
 #' @family calculate functions
 #' @export
 #' @examples
-#' db_loc <- system.file("extdata", package = "SpawnIndex")
-#' area_loc <- list(
-#'   loc = db_loc, db = "HerringSpawn.mdb",
-#'   fns = list(sections = "Sections", locations = "Location")
-#' )
-#' areas <- load_area_data(reg = "WCVI", where = area_loc)
-#' under_loc <- list(
-#'   loc = db_loc, db = "HerringSpawn.mdb",
-#'   fns = list(
-#'     all_spawn = "tSSAllspawn", alg_trans = "tSSVegTrans",
-#'     stations = "tSSStations", algae = "tSSVegetation"
-#'   )
-#' )
+#' data(regions)
+#' data(database_info)
 #' data(under_width_facs)
 #' data(pars)
 #' data(algae_coefs)
+#' database_info$conn <- list(
+#'   driver = "Microsoft Access Driver (*.mdb, *.accdb)",
+#'   location = system.file("extdata", package = "SpawnIndex"),
+#'   name = "HerringSpawn.mdb"
+#' )
+#' areas <- load_area_data(db = database_info, reg = "WCVI")
 #' under_spawn <- calc_under_index(
-#'   where = under_loc, areas = areas, years = 2010:2015
+#'   db = database_info, areas = areas, years = 2010:2015
 #' )
 #' under_spawn$si
 calc_under_index <- function(db,
-                             where,
                              areas,
                              years,
                              alg_coefs = algae_coefs,
@@ -996,6 +1010,8 @@ calc_under_index <- function(db,
                              varsigma = pars$understory$varsigma,
                              theta = eggs_to_sb(),
                              quiet = FALSE) {
+  # Local or SQL
+  is_local <- "HerringSpawn.mdb" %in% unlist(db$conn)
   # Check input: NA and numeric
   check_numeric(
     dat = list(
@@ -1004,13 +1020,6 @@ calc_under_index <- function(db,
     ),
     quiet = quiet
   )
-  # # Check where
-  # check_where(
-  #   dat = where,
-  #   dat_names = c(
-  #     "loc", "db", "fns.all_spawn", "fns.alg_trans", "fns.stations", "fns.algae"
-  #   )
-  # )
   # Check input: tibble rows
   check_tibble(
     dat = list(areas = areas, alg_coefs = alg_coefs, tau = tau), quiet = quiet
@@ -1043,117 +1052,146 @@ calc_under_index <- function(db,
   }
   # Check theta: range
   if (any(na.omit(theta) < 0) && !quiet) message("`theta` < 0.")
-  # Establish database connection
-  cnn <- dbConnect(
-    odbc::odbc(), driver = db$driver, server = db$server,
-    database = db$database, uid = db$uid, pwd = db$pwd
-  )
+  # If local connection
+  if (is_local) {
+    # Establish database connection
+    cnn <- dbConnect(
+      odbc::odbc(), Driver = db$conn$driver,
+      Dbq = file.path(db$conn$location, db$conn$name)
+    )
+    # SQL query: all spawn
+    sql_all_spawn <- paste(
+      "SELECT", paste(db$under$columns$all_spawn, collapse = ", "),
+      "FROM", paste(db$under$tables$all_spawn, sep = ".")
+    )
+    # SQL query: algae transects
+    sql_alg_trans <- paste(
+      "SELECT", paste(db$under$columns$alg_trans, collapse = ", "),
+      "FROM", paste(db$under$tables$alg_trans, sep = ".")
+    )
+    # SQL query: stations
+    sql_stations <- paste(
+      "SELECT", paste(db$under$columns$stations, collapse = ", "),
+      "FROM", paste(db$under$tables$stations, sep = ".")
+    )
+    # SQL query: algae
+    sql_algae <- paste(
+      "SELECT", paste(db$under$columns$algae, collapse = ", "),
+      "FROM", paste(db$under$tables$algae, sep = ".")
+    )
+  } else { # End if local, otherwise
+    # Establish database connection
+    cnn <- dbConnect(
+      odbc::odbc(), driver = db$conn$driver, server = db$conn$server,
+      database = db$conn$database, uid = db$conn$uid, pwd = db$conn$pwd
+    )
+    # SQL query: all spawn
+    sql_all_spawn <- paste(
+      "SELECT", paste(db$under$columns$all_spawn, collapse = ", "),
+      "FROM", paste(db$under$schema, db$under$tables$all_spawn, sep = ".")
+    )
+    # SQL query: algae transects
+    sql_alg_trans <- paste(
+      "SELECT", paste(db$under$columns$alg_trans, collapse = ", "),
+      "FROM", paste(db$under$schema, db$under$tables$alg_trans, sep = ".")
+    )
+    # SQL query: stations
+    sql_stations <- paste(
+      "SELECT", paste(db$under$columns$stations, collapse = ", "),
+      "FROM", paste(db$under$schema, db$under$tables$stations, sep = ".")
+    )
+    # SQL query: algae
+    sql_algae <- paste(
+      "SELECT", paste(db$under$columns$algae, collapse = ", "),
+      "FROM", paste(db$under$schema, db$under$tables$algae, sep = ".")
+    )
+  } # End if not local
   # Get a small subset of area data
-  areas_sm1 <- areas %>%
-    select(Region, LocationCode) %>%
-    distinct() %>%
+  areas_sm1 <- areas |>
+    select(Region, LocationCode) |>
+    distinct() |>
     as_tibble()
-  # SQL query
-  sql_all_spawn <- paste(
-    "SELECT", paste(where$columns$all_spawn, collapse = ", "),
-    "FROM", paste(where$schema, where$tables$all_spawn, sep = ".")
-  )
   # Load all spawn
-  spawn <- dbGetQuery(conn = cnn, statement = sql_all_spawn) %>%
+  spawn <- dbGetQuery(conn = cnn, statement = sql_all_spawn) |>
     rename(
       LocationCode = Loc_Code, SpawnNumber = Spawn_Number,
       LengthAlgae = Length_Vegetation
-    ) %>%
+    ) |>
     mutate(
       Method = str_to_title(Method), LengthAlgae = as.numeric(LengthAlgae)
-    ) %>%
-    filter(Year %in% years, LocationCode %in% areas_sm1$LocationCode) %>%
-    select(Year, LocationCode, SpawnNumber, LengthAlgae, Length, Method) %>%
+    ) |>
+    filter(Year %in% years, LocationCode %in% areas_sm1$LocationCode) |>
+    select(Year, LocationCode, SpawnNumber, LengthAlgae, Length, Method) |>
     as_tibble()
-  # SQL query
-  sql_alg_trans <- paste(
-    "SELECT", paste(where$columns$alg_trans, collapse = ", "),
-    "FROM", paste(where$schema, where$tables$alg_trans, sep = ".")
-  )
   # Load algae transects
-  alg_trans <- dbGetQuery(conn = cnn, statement = sql_alg_trans) %>%
+  alg_trans <- dbGetQuery(conn = cnn, statement = sql_alg_trans) |>
     rename(
       LocationCode = Loc_Code, SpawnNumber = Spawn_Number,
       QuadratSize = Quadrat_Size, WidthObs = Width_Recorded
-    ) %>%
-    filter(Year %in% years, LocationCode %in% areas_sm1$LocationCode) %>%
-    select(Year, LocationCode, SpawnNumber, Transect, WidthObs, QuadratSize) %>%
-    left_join(y = areas_sm1, by = "LocationCode") %>%
+    ) |>
+    filter(Year %in% years, LocationCode %in% areas_sm1$LocationCode) |>
+    select(Year, LocationCode, SpawnNumber, Transect, WidthObs, QuadratSize) |>
+    left_join(y = areas_sm1, by = "LocationCode") |>
     as_tibble()
   # Correction factors for region(s) by year (to fix lead line shrinkage issue)
-  width_facs <- tau %>%
+  width_facs <- tau |>
     gather(key = Region, value = WidthFac, -Year)
   # Merge the width factors and correct transect widths
-  alg_trans <- alg_trans %>%
-    left_join(y = width_facs, by = c("Year", "Region")) %>%
-    replace_na(replace = list(WidthFac = 1.0)) %>%
+  alg_trans <- alg_trans |>
+    left_join(y = width_facs, by = c("Year", "Region")) |>
+    replace_na(replace = list(WidthFac = 1.0)) |>
     mutate(Width = WidthObs * WidthFac)
   # Error if any quadrats are not 0.5 m^2
   if (any(alg_trans$QuadratSize != 0.5)) {
     stop("All quadrats must be 0.5m^2.", call. = FALSE)
   }
-  # SQL query
-  sql_stations <- paste(
-    "SELECT", paste(where$columns$stations, collapse = ", "),
-    "FROM", paste(where$schema, where$tables$stations, sep = ".")
-  )
   # Load station data
-  stations <- dbGetQuery(conn = cnn, statement = sql_stations) %>%
+  stations <- dbGetQuery(conn = cnn, statement = sql_stations) |>
     rename(
       LocationCode = Loc_Code, SpawnNumber = Spawn_Number,
       SubLayers = Layers_Bottom
-    ) %>%
-    filter(Year %in% years, LocationCode %in% areas_sm1$LocationCode) %>%
-    mutate(SubProp = Percent_Bottom / 100) %>%
+    ) |>
+    filter(Year %in% years, LocationCode %in% areas_sm1$LocationCode) |>
+    mutate(SubProp = Percent_Bottom / 100) |>
     select(
       Year, LocationCode, SpawnNumber, Transect, Station, SubLayers, SubProp
-    ) %>%
+    ) |>
     as_tibble()
   # Get egg layer info: substrate
-  egg_layers_sub <- stations %>%
-    group_by(Year, LocationCode, SpawnNumber, Transect) %>%
-    summarise(Layers = mean_na(SubLayers)) %>%
-    ungroup() %>%
+  egg_layers_sub <- stations |>
+    group_by(Year, LocationCode, SpawnNumber, Transect) |>
+    summarise(Layers = mean_na(SubLayers)) |>
+    ungroup() |>
     mutate(Source = "Substrate")
-  # SQL query
-  sql_algae <- paste(
-    "SELECT", paste(where$columns$algae, collapse = ", "),
-    "FROM", paste(where$schema, where$tables$algae, sep = ".")
-  )
   # Load algae
-  algae <- dbGetQuery(conn = cnn, statement = sql_algae) %>%
+  algae <- dbGetQuery(conn = cnn, statement = sql_algae) |>
     rename(
       LocationCode = Loc_Code, SpawnNumber = Spawn_Number,
       AlgType = Type_Vegetation, AlgLayers = Layers_Vegetation
-    ) %>%
-    filter(Year %in% years, LocationCode %in% areas_sm1$LocationCode) %>%
+    ) |>
+    filter(Year %in% years, LocationCode %in% areas_sm1$LocationCode) |>
     mutate(
       AlgType = str_to_upper(AlgType),
       AlgProp = Percent_Vegetation / 100,
       AlgProp = ifelse(AlgProp > 1, 1, AlgProp)
-    ) %>%
+    ) |>
     select(
       Year, LocationCode, SpawnNumber, Transect, Station, AlgType, AlgLayers,
       AlgProp
-    ) %>%
+    ) |>
     as_tibble()
   # Get egg layer info: algae
-  egg_layers_alg <- algae %>%
-    group_by(Year, LocationCode, SpawnNumber, Transect) %>%
-    summarise(Layers = mean_na(AlgLayers)) %>%
-    ungroup() %>%
+  egg_layers_alg <- algae |>
+    group_by(Year, LocationCode, SpawnNumber, Transect) |>
+    summarise(Layers = mean_na(AlgLayers)) |>
+    ungroup() |>
     mutate(Source = "Algae")
   # Combine egg layer info
-  egg_layers <- bind_rows(egg_layers_sub, egg_layers_alg) %>%
-    group_by(Year, LocationCode, SpawnNumber, Transect) %>%
-    summarise(Layers = mean_na(Layers)) %>%
-    group_by(Year, LocationCode, SpawnNumber) %>%
-    summarise(UnderLyrs = mean_na(Layers)) %>%
+  egg_layers <- bind_rows(egg_layers_sub, egg_layers_alg) |>
+    group_by(Year, LocationCode, SpawnNumber, Transect) |>
+    summarise(Layers = mean_na(Layers)) |>
+    group_by(Year, LocationCode, SpawnNumber) |>
+    summarise(UnderLyrs = mean_na(Layers)) |>
     ungroup()
   # If there are missing algae types
   if (any(!algae$AlgType %in% alg_coefs$AlgType)) {
@@ -1165,26 +1203,26 @@ calc_under_index <- function(db,
     stop("Missing algae type(s): ", paste_nicely(miss_alg), ".", call. = FALSE)
   } # End if there are missing algae types
   # Get a small subset of area data
-  areas_sm_2 <- areas %>%
-    select(Region, StatArea, Section, LocationCode) %>%
-    distinct() %>%
+  areas_sm_2 <- areas |>
+    select(Region, StatArea, Section, LocationCode) |>
+    distinct() |>
     as_tibble()
   # Error if proportion > 1
   if (any(stations$SubProp > 1, na.rm = TRUE)) {
     stop("Substrate proportion > 1 in understory spawn data.", call. = FALSE)
   }
   # Calculate substrate egg density
-  eggs_sub <- stations %>%
+  eggs_sub <- stations |>
     full_join(y = alg_trans, by = c(
       "Year", "LocationCode", "SpawnNumber", "Transect"
-    )) %>%
-    left_join(y = areas_sm_2, by = c("Region", "LocationCode")) %>%
+    )) |>
+    left_join(y = areas_sm_2, by = c("Region", "LocationCode")) |>
     # Egg density in thousands (eggs x 10^3 / m^2); quadrat q
     mutate(EggDensSub = dens_under_sub(
       varphi = varphi, egg_layers = SubLayers, proportion = SubProp,
       quiet = quiet
-    )) %>%
-    replace_na(replace = list(EggDensSub = 0)) %>%
+    )) |>
+    replace_na(replace = list(EggDensSub = 0)) |>
     select(
       Year, Region, StatArea, Section, LocationCode, SpawnNumber, Transect,
       Station, Width, EggDensSub
@@ -1194,86 +1232,86 @@ calc_under_index <- function(db,
     stop("Algae proportion > 1 in understory spawn data.", call. = FALSE)
   }
   # Calculate substrate egg density by quadrat/station
-  eggs_alg <- algae %>%
-    left_join(y = alg_coefs, by = "AlgType") %>%
-    left_join(y = areas_sm_2, by = "LocationCode") %>%
+  eggs_alg <- algae |>
+    left_join(y = alg_coefs, by = "AlgType") |>
+    left_join(y = areas_sm_2, by = "LocationCode") |>
     left_join(
       y = select(.data = alg_trans, -Width),
       by = c("Year", "Region", "LocationCode", "SpawnNumber", "Transect")
-    ) %>%
+    ) |>
     # Egg density in thousands (10^3 * eggs / m^2); algae a
     mutate(EggDensAlg = dens_under_alg(
       vartheta = vartheta, varrho = varrho, varsigma = varsigma,
       egg_layers = AlgLayers, proportion = AlgProp, coeff = Coef, quiet = quiet
-    )) %>%
+    )) |>
     group_by(
       Year, Region, StatArea, Section, LocationCode, SpawnNumber, Transect,
       Station
-    ) %>%
+    ) |>
     # Quadrat q
-    summarise(EggDensAlg = sum_na(EggDensAlg)) %>%
-    replace_na(replace = list(EggDensAlg = 0)) %>%
+    summarise(EggDensAlg = sum_na(EggDensAlg)) |>
+    replace_na(replace = list(EggDensAlg = 0)) |>
     ungroup()
   # Combine eggs
-  eggs <- eggs_sub %>%
+  eggs <- eggs_sub |>
     full_join(y = eggs_alg, by = c(
       "Year", "Region", "StatArea", "Section", "LocationCode", "SpawnNumber",
       "Transect", "Station"
-    )) %>%
-    replace_na(replace = list(Width = 0, EggDensSub = 0, EggDensAlg = 0)) %>%
+    )) |>
+    replace_na(replace = list(Width = 0, EggDensSub = 0, EggDensAlg = 0)) |>
     mutate(EggDensSub = ifelse(Width > 0, EggDensSub, 0))
   # Calculate total egg density by station/quadrat
-  eggs_station <- eggs %>%
+  eggs_station <- eggs |>
     # Total egg density in thousands (10^3 * eggs / m^2); quadrat q
-    mutate(EggDens = EggDensSub + EggDensAlg) %>%
+    mutate(EggDens = EggDensSub + EggDensAlg) |>
     filter(!is.na(Station))
   # Widths
-  widths <- eggs_station %>%
+  widths <- eggs_station |>
     group_by(
       Year, Region, StatArea, Section, LocationCode, SpawnNumber, Transect
-    ) %>%
-    summarise(Width = unique(Width)) %>%
-    group_by(Year, Region, StatArea, Section, LocationCode, SpawnNumber) %>%
+    ) |>
+    summarise(Width = unique(Width)) |>
+    group_by(Year, Region, StatArea, Section, LocationCode, SpawnNumber) |>
     # Spawn s
-    summarise(WidthBar = mean_na(Width)) %>%
+    summarise(WidthBar = mean_na(Width)) |>
     ungroup()
   # Calculate transect-level metrics
-  eggs_trans <- eggs_station %>%
-    filter(Width > 0) %>%
+  eggs_trans <- eggs_station |>
+    filter(Width > 0) |>
     group_by(
       Year, Region, StatArea, Section, LocationCode, SpawnNumber, Transect
-    ) %>%
+    ) |>
     # Transect t
     summarise(
       EggDens = mean_na(EggDens),
       Width = unique(Width)
-    ) %>%
+    ) |>
     ungroup()
   # Calculate spawn number-level metrics
-  eggs_spawn <- eggs_trans %>%
-    left_join(y = spawn, by = c("Year", "LocationCode", "SpawnNumber")) %>%
-    mutate(LengthAlgae = ifelse(is.na(LengthAlgae), Length, LengthAlgae)) %>%
-    filter(Method %in% c("Surface", "Dive")) %>%
+  eggs_spawn <- eggs_trans |>
+    left_join(y = spawn, by = c("Year", "LocationCode", "SpawnNumber")) |>
+    mutate(LengthAlgae = ifelse(is.na(LengthAlgae), Length, LengthAlgae)) |>
+    filter(Method %in% c("Surface", "Dive")) |>
     left_join(y = widths, by = c(
       "Year", "Region", "StatArea", "Section", "LocationCode", "SpawnNumber"
-    )) %>%
-    group_by(Year, Region, StatArea, Section, LocationCode, SpawnNumber) %>%
+    )) |>
+    group_by(Year, Region, StatArea, Section, LocationCode, SpawnNumber) |>
     # Spawn s
     summarise(
       WidthBar = unique(WidthBar),
       LengthAlgae = unique(LengthAlgae),
       EggDens = mean_na_weight(EggDens, w = Width)
-    ) %>%
+    ) |>
     ungroup()
   # Calculate understory biomass by spawn number
-  biomass_spawn <- eggs_spawn %>%
+  biomass_spawn <- eggs_spawn |>
     mutate(
       # Biomass in tonnes based on Hay (1985), and Hay and Brett (1988); spawns
       UnderSI = EggDens * LengthAlgae * WidthBar * 1000 / theta
-    ) %>%
+    ) |>
     left_join(y = egg_layers, by = c("Year", "LocationCode", "SpawnNumber"))
   # Calculate understory si by spawn number
-  si <- biomass_spawn %>%
+  si <- biomass_spawn |>
     select(Year, Region, StatArea, Section, LocationCode, SpawnNumber, UnderSI)
   # Close the connection
   dbDisconnect(conn = cnn)

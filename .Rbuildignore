@@ -11,6 +11,6 @@
 ^CONDUCT.md$
 ^CONTRIBUTING.md$
 ^CORRIGENDUM.md$
-^vignettes_notrun$
 ^\.positai$
 ^\.claude$
+^database.R$

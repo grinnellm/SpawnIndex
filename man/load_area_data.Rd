@@ -5,10 +5,9 @@
 \title{Load Pacific Herring areas.}
 \usage{
 load_area_data(
+  db,
   reg,
   sec_sub = NULL,
-  db,
-  where,
   groups = NULL,
   region_table = regions,
   crs = "+proj=longlat +datum=WGS84",
@@ -16,17 +15,15 @@ load_area_data(
 )
 }
 \arguments{
+\item{db}{List. Database connection details used in
+\code{\link[odbc]{dbConnect}}: driver, server, database, user, and
+password. Also includes database schemas, tables, and column names used to
+calculate the spawn index (see examples).}
+
 \item{reg}{Character. Region of interest (see \code{\link{regions}}).}
 
 \item{sec_sub}{Numeric vector or NULL. Subset of Sections to include, or NULL
 to include all the Sections in the region.}
-
-\item{db}{List. Database connection details used in
-\code{\link[odbc]{dbConnect}}: driver, server, database, user, and
-password.}
-
-\item{where}{List. Location and name of the Pacific Herring spawn survey
-database, as well as required tables (see examples).}
 
 \item{groups}{Tibble or NULL. Optional table to add a "Group" column to the
 results, say to aggregate data by combinations of Sections. Must have
@@ -59,31 +56,26 @@ This function requires 32-bit R to load data from the 32-bit MS Access
 database.
 }
 \examples{
-\dontrun{
 data(regions)
-db_loc <- system.file("extdata", package = "SpawnIndex")
-area_loc <- list(
-  loc = db_loc, db = "HerringSpawn.mdb",
-  fns = list(sections = "Sections", locations = "Location")
+data(database_info)
+database_info$conn <- list(
+  driver = "Microsoft Access Driver (*.mdb, *.accdb)",
+  location = system.file("extdata", package = "SpawnIndex"),
+  name = "HerringSpawn.mdb"
 )
-db_conn <- list(
-  driver = "SQL Server", server = "DFBCV9TWVASP003",
-  database = "Herring", uid = "HerringUser", pwd = "H3rr1ngUs3r"
-)
-areas <- load_area_data(reg = "WCVI", db = db_conn, where = area_loc)
+areas <- load_area_data(db = database_info, reg = "WCVI")
 areas
 secs <- c(231:233, 241, 245)
 grps <- tibble::tibble(
-  Section = c(231, 232, 233, 241),
-  Group = c("Alberni Int", "Barkley", "Barkley", "Tofino Int")
+  Section = c(231, 232, 233, 241, 245),
+  Group = c("Alberni Int", "Barkley", "Barkley", "Tofino Int", "Tofino Int")
 )
 areas_sec_grp <- load_area_data(
-  reg = "WCVI", where = area_loc, groups = grps, sec_sub = secs
+  db = database_info, reg = "WCVI", groups = grps, sec_sub = secs
 )
 dplyr::distinct(dplyr::select(
   areas_sec_grp, Region, StatArea, Group, Section
 ))
-}
 }
 \seealso{
 \code{\link{HerringSpawn}} \code{\link{regions}}

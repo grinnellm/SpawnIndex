@@ -94,14 +94,14 @@ save(
 sections <- st_read(
   dsn = here("data-raw", "Sections"), layer = "HerringSections",
   quiet = TRUE
-) %>%
-  select(Section, geometry) %>%
+) |>
+  select(Section, geometry) |>
   st_transform(crs = "+proj=longlat +datum=WGS84")
 save(sections, file = here("data", "sections.RData"), version = 2)
 
 # Database information
 database_info <- list(
-  area_loc = list(
+  area = list(
     schema = "Location",
     tables = list(sections = "Sections", locations = "Location"),
     columns = list(
@@ -112,7 +112,7 @@ database_info <- list(
       )
     )
   ),
-  bio_loc = list(
+  bio = list(
     schema = "Biosample",
     tables = list(samples = "sample", fish = "fish"),
     columns = list(
@@ -126,7 +126,7 @@ database_info <- list(
       )
     )
   ),
-  catch_loc = list(
+  catch = list(
     schema = "Catch",
     tables = list(
       tab_catch = "tCatchData", hail_catch = "HailCatch",
@@ -144,7 +144,7 @@ database_info <- list(
       )
     )
   ),
-  width_loc = list(
+  width = list(
     schema = "Location",
     tables = list(
       region_std = "RegionStd", section_std = "SectionStd", pool_std = "PoolStd"
@@ -155,7 +155,7 @@ database_info <- list(
       pool_std = c("SECTION", "BED", "WIDMED")
     )
   ),
-  surf_loc = list(
+  surf = list(
     schema = "Spawn",
     tables = list(surface = "Surface", all_spawn = "AllSpawn"),
     columns = list(
@@ -171,7 +171,7 @@ database_info <- list(
       )
     )
   ),
-  macro_loc = list(
+  macro = list(
     schema = "Spawn",
     tables = list(
       all_spawn = "AllSpawn", plants = "MacPlant", transects = "Mactrans"
@@ -188,7 +188,7 @@ database_info <- list(
       )
     )
   ),
-  under_loc = list(
+  under = list(
     schema = "Spawn",
     tables = list(
       all_spawn = "AllSpawn", alg_trans = "VegTrans", stations = "Stations",
@@ -213,9 +213,9 @@ database_info <- list(
       )
     )
   ),
-  all_loc = list(
+  all = list(
     schema = "Spawn",
-    tables = list(all_spawn = "Allspawn", stations = "Stations"),
+    tables = list(all_spawn = "AllSpawn", stations = "Stations"),
     columns = list(
       all_spawn = c(
         "Loc_Code", "Spawn_Number", "Start", "[End]", "Method", "Year",

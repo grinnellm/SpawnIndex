@@ -16,8 +16,9 @@ database_info
 Database information: connection, schemas, tables, and column names.
 }
 \note{
-Add database connection details manually after loading; ignore extra
-information for biosamples and catch that are used in other scripts.
+Add database connection details manually after loading to use your own
+database (i.e., not the included example \code{\link{HerringSpawn}}). Ignore
+extra information for biosamples and catch that are used in other scripts.
 }
 \examples{
 data(database_info)

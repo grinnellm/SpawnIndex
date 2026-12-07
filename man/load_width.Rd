@@ -4,15 +4,13 @@
 \alias{load_width}
 \title{Load median spawn width.}
 \usage{
-load_width(db, where, areas, quiet = FALSE)
+load_width(db, areas, quiet = FALSE)
 }
 \arguments{
 \item{db}{List. Database connection details used in
 \code{\link[odbc]{dbConnect}}: driver, server, database, user, and
-password.}
-
-\item{where}{List. Location and name of the Pacific Herring spawn survey
-database, as well as required tables (see examples).}
+password. Also includes database schemas, tables, and column names used to
+calculate the spawn index (see examples).}
 
 \item{areas}{Tibble. Table of geographic information indicating the subset of
 observations to include; from \code{\link{load_area_data}}.}
@@ -32,23 +30,16 @@ because surveyors tend to underestimate spawn width
 from underwater surveys \insertCite{GrinnellEtal2022}{SpawnIndex}.
 }
 \examples{
-\dontrun{
-db_loc <- system.file("extdata", package = "SpawnIndex")
-area_loc <- list(
-  loc = db_loc, db = "HerringSpawn.mdb",
-  fns = list(sections = "Sections", locations = "Location")
+data(regions)
+data(database_info)
+database_info$conn <- list(
+  driver = "Microsoft Access Driver (*.mdb, *.accdb)",
+  location = system.file("extdata", package = "SpawnIndex"),
+  name = "HerringSpawn.mdb"
 )
-areas <- load_area_data(reg = "WCVI", where = area_loc)
-width_loc <- list(
-  loc = db_loc, db = "HerringSpawn.mdb",
-  fns = list(
-    region_std = "RegionStd", section_std = "SectionStd",
-    pool_std = "PoolStd"
-  )
-)
-width_bar <- load_width(where = width_loc, areas = areas)
+areas <- load_area_data(db = database_info, reg = "WCVI")
+width_bar <- load_width(db = database_info, areas = areas)
 width_bar
-}
 }
 \references{
 \insertAllCited

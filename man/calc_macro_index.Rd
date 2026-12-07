@@ -6,7 +6,6 @@
 \usage{
 calc_macro_index(
   db,
-  where,
   areas,
   years,
   chi = 2,
@@ -21,10 +20,8 @@ calc_macro_index(
 \arguments{
 \item{db}{List. Database connection details used in
 \code{\link[odbc]{dbConnect}}: driver, server, database, user, and
-password.}
-
-\item{where}{List. Location and name of the Pacific Herring spawn survey
-database, as well as required tables (see examples).}
+password. Also includes database schemas, tables, and column names used to
+calculate the spawn index (see examples).}
 
 \item{areas}{Tibble. Table of geographic information indicating the subset of
 observations to include; from \code{\link{load_area_data}}.}
@@ -68,22 +65,17 @@ wrangles and prepares the data; the actual calculation is done by
 The `spawn index' is a relative index of spawning biomass.
 }
 \examples{
-db_loc <- system.file("extdata", package = "SpawnIndex")
-area_loc <- list(
-  loc = db_loc, db = "HerringSpawn.mdb",
-  fns = list(sections = "Sections", locations = "Location")
-)
-areas <- load_area_data(reg = "WCVI", where = area_loc)
+data(regions)
+data(database_info)
 data(pars)
-macro_loc <- list(
-  loc = db_loc, db = "HerringSpawn.mdb",
-  fns = list(
-    all_spawn = "tSSAllspawn", plants = "tSSMacPlant",
-    transects = "tSSMacTrans"
-  )
+database_info$conn <- list(
+  driver = "Microsoft Access Driver (*.mdb, *.accdb)",
+  location = system.file("extdata", package = "SpawnIndex"),
+  name = "HerringSpawn.mdb"
 )
+areas <- load_area_data(db = database_info, reg = "WCVI")
 macro_spawn <- calc_macro_index(
-  where = macro_loc, areas = areas, years = 2010:2015
+  db = database_info, areas = areas, years = 2010:2015
 )
 macro_spawn$si
 }

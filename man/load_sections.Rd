@@ -24,17 +24,17 @@ Load and wrangle Pacific Herring Section shapefiles, and aggregate to
 Statistical Areas and Region(s).
 }
 \examples{
-\dontrun{
-db_loc <- system.file("extdata", package = "SpawnIndex")
-area_loc <- list(
-  loc = db_loc, db = "HerringSpawn.mdb",
-  fns = list(sections = "Sections", locations = "Location")
-)
 data(regions)
-areas <- load_area_data(reg = "WCVI", where = area_loc)
+data(database_info)
 data(sections)
+database_info$conn <- list(
+  driver = "Microsoft Access Driver (*.mdb, *.accdb)",
+  location = system.file("extdata", package = "SpawnIndex"),
+  name = "HerringSpawn.mdb"
+)
+areas <- load_area_data(db = database_info, reg = "WCVI")
 polys <- load_sections(sections = sections, areas = areas)
-}
+polys
 }
 \references{
 \insertAllCited

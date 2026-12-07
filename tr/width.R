@@ -93,41 +93,41 @@ get_surf_width <- function(where,
     )
   )
   # Get a small subset of area data
-  areas_sm <- areas %>%
-    select(Region, StatArea, Section, LocationCode, Pool) %>%
-    distinct() %>%
+  areas_sm <- areas |>
+    select(Region, StatArea, Section, LocationCode, Pool) |>
+    distinct() |>
     as_tibble()
   # Load all spawn
-  spawn <- sqlFetch(channel = access_db, sqtable = where$fns$all_spawn) %>%
+  spawn <- sqlFetch(channel = access_db, sqtable = where$fns$all_spawn) |>
     rename(
       LocationCode = Loc_Code, SpawnNumber = Spawn_Number, WidthObs = Width
-    ) %>%
-    filter(Year %in% years, LocationCode %in% areas_sm$LocationCode) %>%
-    select(Year, LocationCode, SpawnNumber, WidthObs) %>%
+    ) |>
+    filter(Year %in% years, LocationCode %in% areas_sm$LocationCode) |>
+    select(Year, LocationCode, SpawnNumber, WidthObs) |>
     as_tibble()
   # Bind the tables
-  res <- spawn %>%
-    left_join(y = areas_sm, by = "LocationCode") %>%
+  res <- spawn |>
+    left_join(y = areas_sm, by = "LocationCode") |>
     # Merge widths incrementally: region
     left_join(
-      y = widths %>% select(Region, WidthReg) %>% distinct(),
+      y = widths |> select(Region, WidthReg) |> distinct(),
       by = "Region"
-    ) %>%
+    ) |>
     # Merge widths incrementally: section
     left_join(
-      y = widths %>% select(Region, Section, WidthSec) %>% distinct(),
+      y = widths |> select(Region, Section, WidthSec) |> distinct(),
       by = c("Region", "Section")
-    ) %>%
+    ) |>
     # Merge widths incrementally: pool
     left_join(
-      y = widths %>% select(Region, Section, Pool, WidthPool) %>% distinct(),
+      y = widths |> select(Region, Section, Pool, WidthPool) |> distinct(),
       by = c("Region", "Section", "Pool")
-    ) %>%
-    mutate(Pool = as.character(Pool), Survey = "Surface") %>%
+    ) |>
+    mutate(Pool = as.character(Pool), Survey = "Surface") |>
     select(
       Survey, Year, Region, StatArea, Section, Pool, LocationCode, SpawnNumber,
       WidthReg, WidthSec, WidthPool, WidthObs
-    ) %>%
+    ) |>
     arrange(
       Year, Region, StatArea, Section, Pool, LocationCode, SpawnNumber, WidthObs
     )
@@ -153,46 +153,46 @@ get_dive_width <- function(where,
     )
   )
   # Get a small subset of area data
-  areas_sm <- areas %>%
-    select(Region, StatArea, Section, Pool, LocationCode) %>%
-    distinct() %>%
+  areas_sm <- areas |>
+    select(Region, StatArea, Section, Pool, LocationCode) |>
+    distinct() |>
     as_tibble()
   # Transect data
-  alg_trans <- sqlFetch(channel = access_db, sqtable = where$fns$alg_trans) %>%
+  alg_trans <- sqlFetch(channel = access_db, sqtable = where$fns$alg_trans) |>
     rename(
       LocationCode = Loc_Code, SpawnNumber = Spawn_Number,
       QuadratSize = Quadrat_Size, WidthObs = Width_Recorded
-    ) %>%
-    filter(Year %in% years, LocationCode %in% areas_sm$LocationCode) %>%
+    ) |>
+    filter(Year %in% years, LocationCode %in% areas_sm$LocationCode) |>
     select(
       Year, LocationCode, SpawnNumber, Transect, WidthObs
-    ) %>%
-    left_join(y = areas_sm, by = "LocationCode") %>%
+    ) |>
+    left_join(y = areas_sm, by = "LocationCode") |>
     as_tibble()
   # Correction factors for region(s) by year (to fix lead line shrinkage issue)
-  width_facs <- tau %>%
+  width_facs <- tau |>
     gather(key = Region, value = WidthFac, -Year)
   # Merge the width factors and correct transect widths
-  alg_trans <- alg_trans %>%
-    left_join(y = width_facs, by = c("Year", "Region")) %>%
-    replace_na(replace = list(WidthFac = 1.0)) %>%
+  alg_trans <- alg_trans |>
+    left_join(y = width_facs, by = c("Year", "Region")) |>
+    replace_na(replace = list(WidthFac = 1.0)) |>
     mutate(
       Width = WidthObs * WidthFac, Survey = "Dive", Pool = as.character(Pool)
-    ) %>%
+    ) |>
     select(
       Survey, Year, Region, StatArea, Section, Pool, LocationCode, SpawnNumber,
       Width
-    ) %>%
-    rename(WidthObs = Width) %>%
-    group_by(Region) %>%
-    mutate(WidthReg = median(WidthObs, na.rm = TRUE)) %>%
-    group_by(StatArea) %>%
-    mutate(WidthStat = median(WidthObs, na.rm = TRUE)) %>%
-    group_by(Section) %>%
-    mutate(WidthSec = median(WidthObs, na.rm = TRUE)) %>%
-    group_by(LocationCode) %>%
-    mutate(WidthLoc = median(WidthObs, na.rm = TRUE)) %>%
-    ungroup() %>%
+    ) |>
+    rename(WidthObs = Width) |>
+    group_by(Region) |>
+    mutate(WidthReg = median(WidthObs, na.rm = TRUE)) |>
+    group_by(StatArea) |>
+    mutate(WidthStat = median(WidthObs, na.rm = TRUE)) |>
+    group_by(Section) |>
+    mutate(WidthSec = median(WidthObs, na.rm = TRUE)) |>
+    group_by(LocationCode) |>
+    mutate(WidthLoc = median(WidthObs, na.rm = TRUE)) |>
+    ungroup() |>
     arrange(
       Year, Region, StatArea, Section, Pool, LocationCode, SpawnNumber, WidthObs
     )
@@ -208,12 +208,12 @@ get_dive_width <- function(where,
 dive_width <- get_dive_width(where = dive_loc, areas = areas)
 
 # Get median dive widths
-width_bar2 <- dive_width %>%
+width_bar2 <- dive_width |>
   select(
     Region, StatArea, Section, LocationCode, WidthReg, WidthStat,
     WidthSec, WidthLoc
-  ) %>%
-  distinct() %>%
+  ) |>
+  distinct() |>
   arrange(Region, StatArea, Section, LocationCode)
 
 # Combine surface and dive widths
@@ -232,46 +232,46 @@ get_surf_width_2 <- function(where,
     )
   )
   # Get a small subset of area data
-  areas_sm <- areas %>%
-    select(Region, StatArea, Section, LocationCode) %>%
-    distinct() %>%
+  areas_sm <- areas |>
+    select(Region, StatArea, Section, LocationCode) |>
+    distinct() |>
     as_tibble()
   # Load all spawn
-  spawn <- sqlFetch(channel = access_db, sqtable = where$fns$all_spawn) %>%
+  spawn <- sqlFetch(channel = access_db, sqtable = where$fns$all_spawn) |>
     rename(
       LocationCode = Loc_Code, SpawnNumber = Spawn_Number, WidthObs = Width
-    ) %>%
-    filter(Year %in% years, LocationCode %in% areas_sm$LocationCode) %>%
-    select(Year, LocationCode, SpawnNumber, WidthObs) %>%
+    ) |>
+    filter(Year %in% years, LocationCode %in% areas_sm$LocationCode) |>
+    select(Year, LocationCode, SpawnNumber, WidthObs) |>
     as_tibble()
   # Bind the tables
-  res <- spawn %>%
-    left_join(y = areas_sm, by = "LocationCode") %>%
+  res <- spawn |>
+    left_join(y = areas_sm, by = "LocationCode") |>
     # Merge widths incrementally: region
     left_join(
-      y = widths %>% select(Region, WidthReg) %>% distinct(),
+      y = widths |> select(Region, WidthReg) |> distinct(),
       by = "Region"
-    ) %>%
+    ) |>
     # Merge widths incrementally: statistical area
     left_join(
-      y = widths %>% select(StatArea, WidthStat) %>% distinct(),
+      y = widths |> select(StatArea, WidthStat) |> distinct(),
       by = "StatArea"
-    ) %>%
+    ) |>
     # Merge widths incrementally: section
     left_join(
-      y = widths %>% select(Section, WidthSec) %>% distinct(),
+      y = widths |> select(Section, WidthSec) |> distinct(),
       by = "Section"
-    ) %>%
+    ) |>
     # Merge widths incrementally: location
     left_join(
-      y = widths %>% select(LocationCode, WidthLoc) %>% distinct(),
+      y = widths |> select(LocationCode, WidthLoc) |> distinct(),
       by = "LocationCode"
-    ) %>%
-    mutate(Survey = "Surface") %>% # Pool = as.character(Pool),
+    ) |>
+    mutate(Survey = "Surface") |> # Pool = as.character(Pool),
     select(
       Survey, Year, Region, StatArea, Section, LocationCode, SpawnNumber,
       WidthReg, WidthStat, WidthSec, WidthLoc, WidthObs
-    ) %>%
+    ) |>
     arrange(
       Year, Region, StatArea, Section, LocationCode, SpawnNumber, WidthObs
     )
@@ -326,7 +326,7 @@ pool_plot <- ggplot(data = all_width, mapping = aes(y = Pool)) +
 ##### Tables #####
 
 # Determine where widths come from
-prop_width <- surf_width %>%
+prop_width <- surf_width |>
   mutate(
     Width = ifelse(is.na(WidthPool),
       ifelse(is.na(WidthSec), "Region", "Section"),
@@ -339,13 +339,13 @@ prop_width <- surf_width %>%
 pt <- as.data.frame(table(prop_width$Width) / nrow(prop_width) * 100)
 
 # Make a nice table
-df <- matrix(data = pt$Freq, dimnames = list(NULL, pt$Var1), nrow = 1) %>%
-  as_tibble() %>%
-  mutate(SAR = region) %>%
+df <- matrix(data = pt$Freq, dimnames = list(NULL, pt$Var1), nrow = 1) |>
+  as_tibble() |>
+  mutate(SAR = region) |>
   select(SAR, pt$Var1)
 
 # Determine where widths come from (2)
-prop_width2 <- surf_width2 %>%
+prop_width2 <- surf_width2 |>
   mutate(
     Width = ifelse(is.na(WidthLoc),
       ifelse(is.na(WidthSec),
@@ -363,9 +363,9 @@ prop_width2 <- surf_width2 %>%
 pt2 <- as.data.frame(table(prop_width2$Width) / nrow(prop_width) * 100)
 
 # Make a nice table
-df2 <- matrix(data = pt2$Freq, dimnames = list(NULL, pt2$Var1), nrow = 1) %>%
-  as_tibble() %>%
-  mutate(SAR = region) %>%
+df2 <- matrix(data = pt2$Freq, dimnames = list(NULL, pt2$Var1), nrow = 1) |>
+  as_tibble() |>
+  mutate(SAR = region) |>
   select(SAR, pt2$Var1)
 
 # Write to file
