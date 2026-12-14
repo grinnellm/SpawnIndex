@@ -80,8 +80,8 @@ region <- "WCVI"
 yr_range <- 2010:2013
 # Set a random seed
 set.seed(12)
-# Number of samples
-n_samp <- 3
+# Number of samples for custom data
+n_samp <- 2
 # Default spawn index parameter values
 data(pars)
 ```
@@ -94,6 +94,7 @@ from `r min(yr_range)` to `r max(yr_range)`.
 Load the spatial information for this region;
 we will use the example spawn database that comes with
 the package (`HerringSpawn.mdb`).
+<!-- TODO: Update or automate to come from data -->
 Note that this example database includes spawn survey data from 2010 to 2015
 in the West Coast of Vancouver Island (WCVI) stock assessment region (SAR).
 
@@ -104,7 +105,7 @@ db_conn <- list(
   location = system.file("extdata", package = "SpawnIndex"),
   name = "HerringSpawn.mdb"
 )
-# Remote database connection details
+# Remote database connection details (don't run)
 # source(here("vignettes", "database.R"))
 # Load database connection details
 data(database_info)
@@ -488,6 +489,7 @@ such as would be collected during a surface spawn survey.
 <!-- then we provide examples where surveyors did underwater dive surveys. -->
 First, generate some values for the number of egg layers in each sample,
 where there are `r n_samp` samples in each of the `r length(yr_range)` spawns.
+Note that these are fictional values.
 
 ```{r surface_raw}
 # Generate some data: samples within spawns
@@ -580,7 +582,7 @@ but Macrocystis and understory spawn survey calculations follow similar processe
 
 Calculate the biomass of spawning Pacific Herring from
 spawn-on-kelp (SOK) operations.
-Note that these are fictional values.
+Like the previous example, these are fictional values.
 
 ```{r sok_yr}
 # SOK harvest (kg) by year -- make up some values
