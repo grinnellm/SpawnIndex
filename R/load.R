@@ -58,13 +58,15 @@
 #' dplyr::distinct(dplyr::select(
 #'   areas_sec_grp, Region, StatArea, Group, Section
 #' ))
-load_area_data <- function(db,
-                           reg,
-                           sec_sub = NULL,
-                           groups = NULL,
-                           region_table = regions,
-                           crs = "+proj=longlat +datum=WGS84",
-                           quiet = FALSE) {
+load_area_data <- function(
+  db,
+  reg,
+  sec_sub = NULL,
+  groups = NULL,
+  region_table = regions,
+  crs = "+proj=longlat +datum=WGS84",
+  quiet = FALSE
+) {
   # Local or SQL
   is_local <- "HerringSpawn.mdb" %in% unlist(db$conn)
   # Check reg: character
@@ -323,11 +325,13 @@ load_area_data <- function(db,
 #'   db = database_info, areas = areas, years = 2010:2015
 #' )
 #' all_spawn
-load_all_spawn <- function(db,
-                           areas,
-                           years,
-                           ft2m = 0.3048,
-                           quiet = FALSE) {
+load_all_spawn <- function(
+  db,
+  areas,
+  years,
+  ft2m = 0.3048,
+  quiet = FALSE
+) {
   # Local or SQL
   is_local <- "HerringSpawn.mdb" %in% unlist(db$conn)
   # Check input: tibble rows
@@ -490,9 +494,11 @@ load_all_spawn <- function(db,
 #' areas <- load_area_data(db = database_info, reg = "WCVI")
 #' width_bar <- load_width(db = database_info, areas = areas)
 #' width_bar
-load_width <- function(db,
-                       areas,
-                       quiet = FALSE) {
+load_width <- function(
+  db,
+  areas,
+  quiet = FALSE
+) {
   # Local or SQL
   is_local <- "HerringSpawn.mdb" %in% unlist(db$conn)
   # Check input: tibble rows
@@ -653,9 +659,11 @@ load_width <- function(db,
 #' areas <- load_area_data(db = database_info, reg = "WCVI")
 #' polys <- load_sections(sections = sections, areas = areas)
 #' polys
-load_sections <- function(sections,
-                          areas,
-                          quiet = FALSE) {
+load_sections <- function(
+  sections,
+  areas,
+  quiet = FALSE
+) {
   # Check input: tibble rows
   check_tibble(dat = list(areas = areas), quiet = quiet)
   # Area names

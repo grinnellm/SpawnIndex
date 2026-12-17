@@ -14,11 +14,13 @@
 #' @export
 #' @examples
 #' paste_nicely(x = letters[1:3])
-paste_nicely <- function(x,
-                         int_char = ", ",
-                         n_char = "and ",
-                         do_quotes = FALSE,
-                         quotes = c("`", "`")) {
+paste_nicely <- function(
+  x,
+  int_char = ", ",
+  n_char = "and ",
+  do_quotes = FALSE,
+  quotes = c("`", "`")
+) {
   # Check input: characters
   if (
     !is.character(int_char) || !is.character(n_char) || !is.character(quotes)
@@ -67,7 +69,10 @@ paste_nicely <- function(x,
 #' @examples
 #' max(NA, na.rm = TRUE)
 #' max_na(NA)
-max_na <- function(x, omit_na = TRUE) {
+max_na <- function(
+  x,
+  omit_na = TRUE
+) {
   # If all NA or empty
   if (all(is.na(x)) || length(x) == 0) {
     # NA
@@ -96,7 +101,10 @@ max_na <- function(x, omit_na = TRUE) {
 #' @examples
 #' sum(NA, na.rm = TRUE)
 #' sum_na(NA)
-sum_na <- function(x, omit_na = TRUE) {
+sum_na <- function(
+  x,
+  omit_na = TRUE
+) {
   # If all NA or empty
   if (all(is.na(x)) || length(x) == 0) {
     # NA
@@ -123,7 +131,10 @@ sum_na <- function(x, omit_na = TRUE) {
 #' @examples
 #' mean(NA, na.rm = TRUE)
 #' mean_na(NA)
-mean_na <- function(x, omit_na = TRUE) {
+mean_na <- function(
+  x,
+  omit_na = TRUE
+) {
   # If all NA or empty
   if (all(is.na(x)) || length(x) == 0) {
     # NA
@@ -152,7 +163,11 @@ mean_na <- function(x, omit_na = TRUE) {
 #' @examples
 #' weighted.mean(NA, na.rm = TRUE)
 #' mean_na_weight(NA, w = 1)
-mean_na_weight <- function(x, w, omit_na = TRUE) {
+mean_na_weight <- function(
+  x,
+  w,
+  omit_na = TRUE
+) {
   # If all NA or empty
   if (all(is.na(x)) || length(x) == 0) {
     # NA
@@ -178,7 +193,9 @@ mean_na_weight <- function(x, w, omit_na = TRUE) {
 #' @examples
 #' unique(na.omit(NA))
 #' unique_na(NA)
-unique_na <- function(x) {
+unique_na <- function(
+  x
+) {
   # If all NA or empty
   if (all(is.na(x)) || length(x) == 0) {
     # NA

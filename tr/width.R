@@ -81,10 +81,12 @@ data(under_width_facs)
 ##### Analysis #####
 
 # Get surface widths
-get_surf_width <- function(where,
-                           areas,
-                           years = yr_range,
-                           widths) {
+get_surf_width <- function(
+    where,
+    areas,
+    years = yr_range,
+    widths
+) {
   # Establish connection with access
   access_db <- odbcDriverConnect(
     paste("Driver={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=",
@@ -141,10 +143,12 @@ get_surf_width <- function(where,
 surf_width <- get_surf_width(where = surf_loc, a = areas, widths = width_bar)
 
 # Get dive widths
-get_dive_width <- function(where,
-                           areas,
-                           years = yr_range,
-                           tau = under_width_facs) {
+get_dive_width <- function(
+    where,
+    areas,
+    years = yr_range,
+    tau = under_width_facs
+) {
   # Establish connection with access
   access_db <- odbcDriverConnect(
     paste("Driver={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=",
@@ -220,10 +224,12 @@ width_bar2 <- dive_width |>
 all_width <- bind_rows(surf_width, dive_width)
 
 # Get surface widths (second option)
-get_surf_width_2 <- function(where,
-                             areas,
-                             years = yr_range,
-                             widths) {
+get_surf_width_2 <- function(
+    where,
+    areas,
+    years = yr_range,
+    widths
+) {
   # Establish connection with access
   access_db <- odbcDriverConnect(
     paste("Driver={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=",

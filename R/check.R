@@ -11,8 +11,10 @@
 #' @export
 #' @examples
 #' check_numeric(dat = list(x = c(1:3, NA), y = 1))
-check_numeric <- function(dat,
-                          quiet = FALSE) {
+check_numeric <- function(
+  dat,
+  quiet = FALSE
+) {
   # Ensure input is a list
   if (!is.list(dat)) stop("`dat` must be a list", call. = FALSE)
   # Check for NA

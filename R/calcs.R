@@ -19,9 +19,11 @@
 #' @examples
 #' data(pars)
 #' eggs_to_sb()
-eggs_to_sb <- function(omega = pars$conversion$omega,
-                       female = pars$conversion$female,
-                       quiet = FALSE) {
+eggs_to_sb <- function(
+  omega = pars$conversion$omega,
+  female = pars$conversion$female,
+  quiet = FALSE
+) {
   # Check input: NA and numeric
   check_numeric(dat = list(omega = omega, female = female), quiet = quiet)
   # Check omega: range
@@ -64,12 +66,14 @@ eggs_to_sb <- function(omega = pars$conversion$omega,
 #' @examples
 #' data(pars)
 #' calc_sok_index(sok = 100)
-calc_sok_index <- function(sok,
-                           nu = pars$sok$nu,
-                           upsilon = pars$sok$upsilon,
-                           egg_weight = pars$sok$egg_weight,
-                           theta = eggs_to_sb(),
-                           quiet = FALSE) {
+calc_sok_index <- function(
+  sok,
+  nu = pars$sok$nu,
+  upsilon = pars$sok$upsilon,
+  egg_weight = pars$sok$egg_weight,
+  theta = eggs_to_sb(),
+  quiet = FALSE
+) {
   # Check input: NA and numeric
   check_numeric(
     dat = list(
@@ -131,10 +135,12 @@ calc_sok_index <- function(sok,
 #' @examples
 #' data(pars)
 #' dens_surf(egg_layers = 4)
-dens_surf <- function(alpha = pars$surface$alpha,
-                      beta = pars$surface$beta,
-                      egg_layers,
-                      quiet = FALSE) {
+dens_surf <- function(
+  alpha = pars$surface$alpha,
+  beta = pars$surface$beta,
+  egg_layers,
+  quiet = FALSE
+) {
   # Check input: NA and numeric
   check_numeric(
     dat = list(alpha = alpha, beta = beta, egg_layers = egg_layers),
@@ -236,19 +242,19 @@ dens_surf <- function(alpha = pars$surface$alpha,
 #'   db = database_info, areas = areas, widths = width_bar, years = 2010:2015
 #' )
 #' surf_spawn$si
-calc_surf_index <- function(db,
-                            areas,
-                            widths,
-                            years,
-                            intense = intensity,
-                            intense_yrs =
-                              pars$years$survey:(pars$years$layers - 1),
-                            rescale_yrs =
-                              pars$years$survey:(pars$years$assess - 1),
-                            alpha = pars$surface$alpha,
-                            beta = pars$surface$beta,
-                            theta = eggs_to_sb(),
-                            quiet = FALSE) {
+calc_surf_index <- function(
+  db,
+  areas,
+  widths,
+  years,
+  intense = intensity,
+  intense_yrs = pars$years$survey:(pars$years$layers - 1),
+  rescale_yrs = pars$years$survey:(pars$years$assess - 1),
+  alpha = pars$surface$alpha,
+  beta = pars$surface$beta,
+  theta = eggs_to_sb(),
+  quiet = FALSE
+) {
   # Local or SQL
   is_local <- "HerringSpawn.mdb" %in% unlist(db$conn)
   # Check input: NA and numeric
@@ -306,7 +312,8 @@ calc_surf_index <- function(db,
   if (is_local) {
     # Establish database connection
     cnn <- dbConnect(
-      odbc::odbc(), Driver = db$conn$driver,
+      odbc::odbc(),
+      Driver = db$conn$driver,
       Dbq = file.path(db$conn$location, db$conn$name)
     )
     # SQL query: all spawn
@@ -322,7 +329,8 @@ calc_surf_index <- function(db,
   } else { # End if local, otherwise
     # Establish database connection
     cnn <- dbConnect(
-      odbc::odbc(), driver = db$conn$driver, server = db$conn$server,
+      odbc::odbc(),
+      driver = db$conn$driver, server = db$conn$server,
       database = db$conn$database, uid = db$conn$uid, pwd = db$conn$pwd
     )
     # SQL query: all spawn
@@ -521,14 +529,16 @@ calc_surf_index <- function(db,
 #' @examples
 #' data(pars)
 #' eggs_macro(egg_layers = 4, height = 3, stalks_per_plant = 2)
-eggs_macro <- function(xi = pars$macrocystis$xi,
-                       gamma = pars$macrocystis$gamma,
-                       delta = pars$macrocystis$delta,
-                       epsilon = pars$macrocystis$epsilon,
-                       egg_layers,
-                       height,
-                       stalks_per_plant,
-                       quiet = FALSE) {
+eggs_macro <- function(
+  xi = pars$macrocystis$xi,
+  gamma = pars$macrocystis$gamma,
+  delta = pars$macrocystis$delta,
+  epsilon = pars$macrocystis$epsilon,
+  egg_layers,
+  height,
+  stalks_per_plant,
+  quiet = FALSE
+) {
   # Check input: NA and numeric
   check_numeric(
     dat = list(
@@ -613,16 +623,18 @@ eggs_macro <- function(xi = pars$macrocystis$xi,
 #'   db = database_info, areas = areas, years = 2010:2015
 #' )
 #' macro_spawn$si
-calc_macro_index <- function(db,
-                             areas,
-                             years,
-                             chi = 2,
-                             xi = pars$macrocystis$xi,
-                             gamma = pars$macrocystis$gamma,
-                             delta = pars$macrocystis$delta,
-                             epsilon = pars$macrocystis$epsilon,
-                             theta = eggs_to_sb(),
-                             quiet = FALSE) {
+calc_macro_index <- function(
+  db,
+  areas,
+  years,
+  chi = 2,
+  xi = pars$macrocystis$xi,
+  gamma = pars$macrocystis$gamma,
+  delta = pars$macrocystis$delta,
+  epsilon = pars$macrocystis$epsilon,
+  theta = eggs_to_sb(),
+  quiet = FALSE
+) {
   # Local or SQL
   is_local <- "HerringSpawn.mdb" %in% unlist(db$conn)
   # Check input: NA and numeric
@@ -653,7 +665,8 @@ calc_macro_index <- function(db,
   if (is_local) {
     # Establish database connection
     cnn <- dbConnect(
-      odbc::odbc(), Driver = db$conn$driver,
+      odbc::odbc(),
+      Driver = db$conn$driver,
       Dbq = file.path(db$conn$location, db$conn$name)
     )
     # SQL query: all spawn
@@ -674,7 +687,8 @@ calc_macro_index <- function(db,
   } else { # End if local, otherwise
     # Establish database connection
     cnn <- dbConnect(
-      odbc::odbc(), driver = db$conn$driver, server = db$conn$server,
+      odbc::odbc(),
+      driver = db$conn$driver, server = db$conn$server,
       database = db$conn$database, uid = db$conn$uid, pwd = db$conn$pwd
     )
     # SQL query: all spawn
@@ -844,10 +858,12 @@ calc_macro_index <- function(db,
 #' @examples
 #' data(pars)
 #' dens_under_sub(egg_layers = 4, proportion = 0.5)
-dens_under_sub <- function(varphi = pars$understory$varphi,
-                           egg_layers,
-                           proportion,
-                           quiet = FALSE) {
+dens_under_sub <- function(
+  varphi = pars$understory$varphi,
+  egg_layers,
+  proportion,
+  quiet = FALSE
+) {
   # Check input: NA and numeric
   check_numeric(
     dat = list(
@@ -903,13 +919,15 @@ dens_under_sub <- function(varphi = pars$understory$varphi,
 #' @examples
 #' data(pars)
 #' dens_under_alg(egg_layers = 4, proportion = 0.5, coeff = 1.1)
-dens_under_alg <- function(vartheta = pars$understory$vartheta,
-                           varrho = pars$understory$varrho,
-                           varsigma = pars$understory$varsigma,
-                           egg_layers,
-                           proportion,
-                           coeff,
-                           quiet = FALSE) {
+dens_under_alg <- function(
+  vartheta = pars$understory$vartheta,
+  varrho = pars$understory$varrho,
+  varsigma = pars$understory$varsigma,
+  egg_layers,
+  proportion,
+  coeff,
+  quiet = FALSE
+) {
   # Check input: NA and numeric
   check_numeric(
     dat = list(
@@ -999,17 +1017,19 @@ dens_under_alg <- function(vartheta = pars$understory$vartheta,
 #'   db = database_info, areas = areas, years = 2010:2015
 #' )
 #' under_spawn$si
-calc_under_index <- function(db,
-                             areas,
-                             years,
-                             alg_coefs = algae_coefs,
-                             tau = under_width_facs,
-                             varphi = pars$understory$varphi,
-                             vartheta = pars$understory$vartheta,
-                             varrho = pars$under$varrho,
-                             varsigma = pars$understory$varsigma,
-                             theta = eggs_to_sb(),
-                             quiet = FALSE) {
+calc_under_index <- function(
+  db,
+  areas,
+  years,
+  alg_coefs = algae_coefs,
+  tau = under_width_facs,
+  varphi = pars$understory$varphi,
+  vartheta = pars$understory$vartheta,
+  varrho = pars$under$varrho,
+  varsigma = pars$understory$varsigma,
+  theta = eggs_to_sb(),
+  quiet = FALSE
+) {
   # Local or SQL
   is_local <- "HerringSpawn.mdb" %in% unlist(db$conn)
   # Check input: NA and numeric
@@ -1056,7 +1076,8 @@ calc_under_index <- function(db,
   if (is_local) {
     # Establish database connection
     cnn <- dbConnect(
-      odbc::odbc(), Driver = db$conn$driver,
+      odbc::odbc(),
+      Driver = db$conn$driver,
       Dbq = file.path(db$conn$location, db$conn$name)
     )
     # SQL query: all spawn
@@ -1082,7 +1103,8 @@ calc_under_index <- function(db,
   } else { # End if local, otherwise
     # Establish database connection
     cnn <- dbConnect(
-      odbc::odbc(), driver = db$conn$driver, server = db$conn$server,
+      odbc::odbc(),
+      driver = db$conn$driver, server = db$conn$server,
       database = db$conn$database, uid = db$conn$uid, pwd = db$conn$pwd
     )
     # SQL query: all spawn
