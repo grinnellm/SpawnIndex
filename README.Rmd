@@ -126,21 +126,21 @@ In this example, `r sok`\ kg of SOK was produced by
 The
 [technical report](https://waves-vagues.dfo-mpo.gc.ca/library-bibliotheque/41216787.pdf)
 has background information on the spawn index and calculations.
-Build the manual
+<!-- Build the manual -->
 
-```{r manual, eval = FALSE}
-devtools::build_manual(pkg = ".", path = here("doc"))
+```{r manual, eval = FALSE, echo = FALSE}
+devtools::build_manual(pkg = ".", path = here:here("doc"))
 ```
 
-and open the file ``r paste0("./doc/SpawnIndex_", version, ".pdf")``.
-In addition, there is a vignette with an example workflow;
-build the vignette
+<!-- and open the file ``r paste0("./doc/SpawnIndex_", version, ".pdf")``. -->
+<!-- In addition, there is a vignette with an example workflow; -->
+<!-- build the vignette -->
 
-```{r vignette, eval = FALSE}
-devtools::build_vignettes(pkg = ".")
+```{r vignette, eval = FALSE, echo = FALSE}
+pkgdown::build_articles(pkg = ".")
 ```
 
-and open the file `./doc/Introduction.html`.
+<!-- and open the file `./docs/articles/Introduction.html`. -->
 
 ## Contributing
 

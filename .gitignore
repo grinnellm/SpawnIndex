@@ -26,10 +26,13 @@
 
 # Documentation
 /doc/
+/docs/
 /Meta/
 /inst/PACKAGES.bib
 *.bib.bak
 *.html
+
+# AI
 .positai
 
 # Database info

@@ -12,12 +12,14 @@ file.remove(here::here("README.html"))
 
 # Knit the technical report (may have to use RStudio "Compile PDF" button)
 setwd(dir = here::here("tr"))
+# TODO: Function `knit2pdf` is not working (object 'zoom_sa' not found)
 knitr::knit2pdf(input = "SpawnIndex.Rnw")
 setwd(dir = here::here())
 
-# Compile the supporting documents
-devtools::build_manual(path = here::here("doc"))
+# Compile the supporting documents (build_vignettes is deprecated)
+devtools::build_manual(pkg = ".", path = here::here("doc"))
 devtools::build_vignettes(pkg = ".")
+# pkgdown::build_articles(pkg = ".")
 
 # Styler
 styler::style_pkg()
